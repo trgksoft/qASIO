@@ -127,13 +127,12 @@ TEST_CASE("About opens from the tray with logos, version and license", "[prefgui
     RECT text, logo, button;
     GetWindowRect(license, &text);
     GetWindowRect(findControl(window.hWnd, IDB_GITHUB), &button);
-    GetWindowRect(findControl(window.hWnd, IDB_BITMAP_SMALL_LOGO), &logo);
+    GetWindowRect(findControl(window.hWnd, IDI_MAINICON), &logo);
     REQUIRE(text.top == logo.top);
     REQUIRE(text.bottom == button.bottom);
     REQUIRE(text.left > button.right);
-    for (int id: {IDB_BITMAP_SMALL_LOGO, IDB_BITMAP_ASIO_LOGO}) {
-        REQUIRE(SendDlgItemMessage(window.hWnd, id, STM_GETIMAGE, IMAGE_BITMAP, 0));
-    }
+    REQUIRE(SendDlgItemMessage(window.hWnd, IDI_MAINICON, STM_GETIMAGE, IMAGE_ICON, 0));
+    REQUIRE(SendDlgItemMessage(window.hWnd, IDB_BITMAP_ASIO_LOGO, STM_GETIMAGE, IMAGE_BITMAP, 0));
     SendMessage(window.hWnd, WM_COMMAND, IDCANCEL, 0);
     REQUIRE_FALSE(IsWindow(window.hWnd));
     window.open(MENU_ABOUT);

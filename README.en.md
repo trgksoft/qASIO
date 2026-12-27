@@ -1,5 +1,7 @@
 # trgkASIO
 
+<img src="docs/trgkASIO.png" alt="trgkASIO icon" width="112" align="right">
+
 [한국어](README.md) | English
 
 trgkASIO is a virtual ASIO driver for Windows. It gives you low-latency audio in rhythm games and other ASIO applications

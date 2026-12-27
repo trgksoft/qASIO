@@ -2,7 +2,6 @@
 #define IDC_STATIC (-1)
 #endif
 
-#define IDB_BITMAP_SMALL_LOGO                   104
 #define IDB_BITMAP_ASIO_LOGO                    105
 #define IDR_LICENSE_TEXT                        109
 #define IDI_MAINICON                            110

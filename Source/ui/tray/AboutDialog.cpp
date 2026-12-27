@@ -27,15 +27,19 @@
 
 namespace {
     struct Logo {
-        int id, width, height;
+        int id;
+        UINT type;
+        int width, height;
     };
 
-    constexpr Logo kProductLogo{IDB_BITMAP_SMALL_LOGO, 129, 128};
-    constexpr Logo kAsioLogo{IDB_BITMAP_ASIO_LOGO, 200, 187};
+    constexpr Logo kProductLogo{IDI_MAINICON, IMAGE_ICON, 128, 128};
+    constexpr Logo kAsioLogo{IDB_BITMAP_ASIO_LOGO, IMAGE_BITMAP, 200, 187};
 
-    void setBitmap(HWND control, HBITMAP bitmap) {
-        auto old = (HBITMAP) SendMessage(control, STM_SETIMAGE, IMAGE_BITMAP, (LPARAM) bitmap);
-        if (old) DeleteObject(old);
+    void setLogo(HWND control, UINT type, HANDLE image) {
+        auto old = SendMessage(control, STM_SETIMAGE, type, (LPARAM) image);
+        if (!old) return;
+        if (type == IMAGE_ICON) DestroyIcon((HICON) old);
+        else DeleteObject((HBITMAP) old);
     }
 }
 
@@ -49,7 +53,8 @@ void AboutDialog::build() {
     auto addLogo = [&](Logo logo) {
         DialogLayout::Options size;
         size.height = logo.height;
-        layout().control(info, logo.id, WC_STATICW, SS_BITMAP | SS_CENTERIMAGE, size);
+        auto style = logo.type == IMAGE_ICON ? SS_ICON : SS_BITMAP;
+        layout().control(info, logo.id, WC_STATICW, style | SS_CENTERIMAGE, size);
     };
     addLogo(kProductLogo);
     auto version = layout().note(info, L"trgkASIO " SPRODUCT_VERSION, {}, IDC_VERSION_TEXT);
@@ -76,9 +81,9 @@ void AboutDialog::arrange() {
     int width = layout().scale(740);
     resizeClient(width, layout().arrange(width));
     for (auto logo: {kProductLogo, kAsioLogo}) {
-        auto bitmap = (HBITMAP) LoadImage(_hInstance, MAKEINTRESOURCE(logo.id), IMAGE_BITMAP,
-                                          layout().scale(logo.width), layout().scale(logo.height), 0);
-        setBitmap(item(logo.id), bitmap);
+        auto image = LoadImage(_hInstance, MAKEINTRESOURCE(logo.id), logo.type,
+                               layout().scale(logo.width), layout().scale(logo.height), 0);
+        setLogo(item(logo.id), logo.type, image);
     }
 }
 
@@ -90,6 +95,6 @@ void AboutDialog::onCommand(int id, int code) {
 }
 
 void AboutDialog::onDestroy() {
-    for (auto logo: {kProductLogo, kAsioLogo}) setBitmap(item(logo.id), nullptr);
+    for (auto logo: {kProductLogo, kAsioLogo}) setLogo(item(logo.id), logo.type, nullptr);
     if (auto owner = GetParent(hWnd())) SendMessage(owner, WM_USER_REMOVEDLG, 0, (LPARAM) hWnd());
 }

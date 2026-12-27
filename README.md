@@ -1,5 +1,7 @@
 # trgkASIO
 
+<img src="docs/trgkASIO.png" alt="trgkASIO 아이콘" width="112" align="right">
+
 한국어 | [English](README.en.md)
 
 trgkASIO는 Windows용 가상 ASIO 드라이버입니다. 리듬 게임처럼 ASIO를 지원하는 프로그램에서
