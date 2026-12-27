@@ -19,7 +19,7 @@
 #ifndef TRGKASIO_DIRECTOUTPUT_H
 #define TRGKASIO_DIRECTOUTPUT_H
 
-#include "HalfStream.h"
+#include "RenderDeviceStream.h"
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -30,7 +30,7 @@
 
 /**
  * Exclusive output buffered as two halves of one ASIO buffer each (see
- * HalfStream). The device events drive the host's callbacks through
+ * RenderDeviceStream). The device events drive the host's callbacks through
  * hostClockEvent(), and pushSamples() writes each block straight into the half
  * that just played, so the device always holds one half ahead.
  *
@@ -46,7 +46,7 @@ public:
      * startHostClock().
      * @param deviceId for logs
      */
-    DirectOutput(std::wstring deviceId, std::unique_ptr<HalfStream> stream, int channelCount, int sampleRate);
+    DirectOutput(std::wstring deviceId, std::unique_ptr<RenderDeviceStream> stream, int channelCount, int sampleRate);
 
     ~DirectOutput() override;
 
@@ -81,7 +81,7 @@ private:
     void fillHalf();
 
     const std::wstring _deviceId;
-    std::unique_ptr<HalfStream> _stream;
+    std::unique_ptr<RenderDeviceStream> _stream;
     const size_t _halfFrames;
 
     // Used by the poll thread, which handles the events.

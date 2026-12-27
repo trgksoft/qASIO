@@ -46,7 +46,7 @@ namespace {
     }
 }
 
-std::unique_ptr<HalfStream> openWdmKsStream(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
+std::unique_ptr<RenderDeviceStream> openWdmKsStream(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
                                             int sampleRate, size_t halfFrames, KsTransport transport) {
     auto deviceId = getDeviceId(pDevice);
 
@@ -69,7 +69,7 @@ std::unique_ptr<HalfStream> openWdmKsStream(const std::shared_ptr<IMMDevice> &pD
     bool looped = transport == KsTransport::WaveRT;
     for (auto &pin: pins) {
         if (looped ? !pin.loopedStreaming : !pin.standardStreaming) continue;
-        std::unique_ptr<KsHalfStream> stream;
+        std::unique_ptr<KsRenderDeviceStream> stream;
         if (looped) stream = std::make_unique<WaveRTStream>();
         else stream = std::make_unique<KsStreamingStream>();
         DWORD error = stream->open(pin.filterPath, pin.pinId, waveFormat, halfFrames);

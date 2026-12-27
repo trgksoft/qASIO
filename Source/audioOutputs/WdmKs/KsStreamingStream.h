@@ -19,14 +19,14 @@
 #ifndef TRGKASIO_KSSTREAMINGSTREAM_H
 #define TRGKASIO_KSSTREAMINGSTREAM_H
 
-#include "KsHalfStream.h"
+#include "KsRenderDeviceStream.h"
 
 /**
  * Standard kernel streaming: the halves are two packets written with
  * IOCTL_KS_WRITE_STREAM, each signaling its own event once the driver is done
  * with it. For drivers without WaveRT, such as the USB Audio 1.0 class driver.
  */
-class KsStreamingStream : public KsHalfStream {
+class KsStreamingStream : public KsRenderDeviceStream {
 public:
     KsStreamingStream() = default;
     KsStreamingStream(const KsStreamingStream &) = delete;

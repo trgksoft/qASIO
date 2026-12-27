@@ -21,7 +21,7 @@
 
 #include <memory>
 #include <mmdeviceapi.h>
-#include "audioOutputs/Direct/HalfStream.h"
+#include "audioOutputs/Direct/RenderDeviceStream.h"
 #include "pref/UserPref.h"
 
 enum class KsTransport {
@@ -38,7 +38,7 @@ enum class KsTransport {
  * format is the one WASAPI exclusive mode would use.
  * @throws AppException if no pin can be opened
  */
-std::unique_ptr<HalfStream> openWdmKsStream(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
+std::unique_ptr<RenderDeviceStream> openWdmKsStream(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
                                             int sampleRate, size_t halfFrames, KsTransport transport);
 
 #endif //TRGKASIO_WDMKSSTREAM_H

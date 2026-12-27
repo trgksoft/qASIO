@@ -16,8 +16,8 @@
 // along with qASIO.  If not, see <http://www.gnu.org/licenses/>.
 //
 
-#ifndef TRGKASIO_HALFSTREAM_H
-#define TRGKASIO_HALFSTREAM_H
+#ifndef TRGKASIO_RENDERDEVICESTREAM_H
+#define TRGKASIO_RENDERDEVICESTREAM_H
 
 #include <Windows.h>
 #include <mmreg.h>
@@ -29,9 +29,9 @@
  * submitted. Opening is up to each implementation. Methods returning DWORD
  * return a Win32 error code, and failedStep() names the request that failed.
  */
-class HalfStream {
+class RenderDeviceStream {
 public:
-    virtual ~HalfStream() = default;
+    virtual ~RenderDeviceStream() = default;
 
     /** Starts playing, half 0 first, both halves silent. */
     virtual DWORD start() = 0;
@@ -64,4 +64,4 @@ public:
     virtual const char *failedStep() const = 0;
 };
 
-#endif //TRGKASIO_HALFSTREAM_H
+#endif //TRGKASIO_RENDERDEVICESTREAM_H

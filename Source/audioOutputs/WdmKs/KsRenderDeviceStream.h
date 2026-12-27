@@ -16,19 +16,19 @@
 // along with qASIO.  If not, see <http://www.gnu.org/licenses/>.
 //
 
-#ifndef TRGKASIO_KSHALFSTREAM_H
-#define TRGKASIO_KSHALFSTREAM_H
+#ifndef TRGKASIO_KSRENDERDEVICESTREAM_H
+#define TRGKASIO_KSRENDERDEVICESTREAM_H
 
 #include "KsHeaders.h"
-#include "audioOutputs/Direct/HalfStream.h"
+#include "audioOutputs/Direct/RenderDeviceStream.h"
 #include <string>
 
-/** A HalfStream on a kernel streaming render pin. failedStep() names the KS request that failed. */
-class KsHalfStream : public HalfStream {
+/** A RenderDeviceStream on a kernel streaming render pin. failedStep() names the KS request that failed. */
+class KsRenderDeviceStream : public RenderDeviceStream {
 public:
     /** Opens the pin with halves of about halfFrames frames; see halfFrames(). */
     virtual DWORD open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
                        size_t halfFrames) = 0;
 };
 
-#endif //TRGKASIO_KSHALFSTREAM_H
+#endif //TRGKASIO_KSRENDERDEVICESTREAM_H

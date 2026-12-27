@@ -19,14 +19,14 @@
 #ifndef TRGKASIO_WAVERTSTREAM_H
 #define TRGKASIO_WAVERTSTREAM_H
 
-#include "KsHalfStream.h"
+#include "KsRenderDeviceStream.h"
 #include "WaveRTPin.h"
 
 /**
  * The halves of a WaveRT cyclic buffer, which the driver signals through one
  * event at its middle and its end.
  */
-class WaveRTStream : public KsHalfStream {
+class WaveRTStream : public KsRenderDeviceStream {
 public:
     DWORD open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
                size_t halfFrames) override;

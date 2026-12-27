@@ -148,9 +148,9 @@ namespace {
         int _validBits;
     };
 
-    // Plays a sine through a KsHalfStream on the first endpoint whose name
+    // Plays a sine through a KsRenderDeviceStream on the first endpoint whose name
     // contains `match`, preferring WaveRT, and reports the events' timing.
-    int runHalfStream(IMMDeviceEnumerator *enumerator, const wchar_t *match, double halfMs, double seconds) {
+    int runRenderDeviceStream(IMMDeviceEnumerator *enumerator, const wchar_t *match, double halfMs, double seconds) {
         ComPtr<IMMDeviceCollection> endpoints;
         UINT count = 0;
         if (FAILED(enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &endpoints))) return 1;
@@ -177,11 +177,11 @@ namespace {
         const size_t requestedHalf = (size_t) std::lround(halfMs * sampleRate / 1000);
 
         auto pins = findRenderPins(endpoint.Get());
-        std::unique_ptr<KsHalfStream> stream;
+        std::unique_ptr<KsRenderDeviceStream> stream;
         for (bool looped: {true, false}) {
             for (auto &pin: pins) {
                 if (stream || (looped ? !pin.loopedStreaming : !pin.standardStreaming)) continue;
-                std::unique_ptr<KsHalfStream> candidate;
+                std::unique_ptr<KsRenderDeviceStream> candidate;
                 if (looped) candidate = std::make_unique<WaveRTStream>();
                 else candidate = std::make_unique<KsStreamingStream>();
                 DWORD error = candidate->open(pin.filterPath, pin.pinId, format, requestedHalf);
@@ -262,7 +262,7 @@ int wmain(int argc, wchar_t **argv) {
 
         // test_wavert stream <endpoint name part> [half ms] [seconds]
         if (argc > 2 && wcscmp(argv[1], L"stream") == 0) {
-            int result = runHalfStream(enumerator.Get(), argv[2], argc > 3 ? _wtof(argv[3]) : 2,
+            int result = runRenderDeviceStream(enumerator.Get(), argv[2], argc > 3 ? _wtof(argv[3]) : 2,
                                        argc > 4 ? _wtof(argv[4]) : 3);
             CoUninitialize();
             return result;

@@ -24,7 +24,7 @@
 #include "utils/utf8convert.h"
 #include "tracy/Tracy.hpp"
 
-DirectOutput::DirectOutput(std::wstring deviceId, std::unique_ptr<HalfStream> stream, int channelCount,
+DirectOutput::DirectOutput(std::wstring deviceId, std::unique_ptr<RenderDeviceStream> stream, int channelCount,
                            int sampleRate)
         : AudioOutput(channelCount, sampleRate), _deviceId(std::move(deviceId)), _stream(std::move(stream)),
           _halfFrames(_stream->halfFrames()) {

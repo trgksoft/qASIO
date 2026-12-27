@@ -26,7 +26,7 @@
 #include "logging/logger.h"
 #include "utils/raiiUtils.h"
 
-std::unique_ptr<HalfStream> WasapiExclusiveStream::open(const std::shared_ptr<IMMDevice> &pDevice,
+std::unique_ptr<RenderDeviceStream> WasapiExclusiveStream::open(const std::shared_ptr<IMMDevice> &pDevice,
                                                         const UserPrefSnapshot &pref, int sampleRate,
                                                         size_t halfFrames) {
     auto deviceId = getDeviceId(pDevice);

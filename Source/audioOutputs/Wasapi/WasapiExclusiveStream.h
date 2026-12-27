@@ -23,7 +23,7 @@
 #include <vector>
 #include <mmdeviceapi.h>
 #include <Audioclient.h>
-#include "audioOutputs/Direct/HalfStream.h"
+#include "audioOutputs/Direct/RenderDeviceStream.h"
 #include "pref/UserPref.h"
 
 /**
@@ -31,13 +31,13 @@
  * hands out one period to fill per event, which plays after the one playing;
  * the halves are those two periods in turn.
  */
-class WasapiExclusiveStream : public HalfStream {
+class WasapiExclusiveStream : public RenderDeviceStream {
 public:
     /**
      * Opens the device with a period of exactly `halfFrames`.
      * @throws AppException if the device can't take that period, or can't be opened in exclusive mode
      */
-    static std::unique_ptr<HalfStream> open(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
+    static std::unique_ptr<RenderDeviceStream> open(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
                                             int sampleRate, size_t halfFrames);
 
     ~WasapiExclusiveStream() override;
