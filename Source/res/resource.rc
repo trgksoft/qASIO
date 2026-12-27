@@ -49,6 +49,7 @@ STRINGTABLE
 {
     IDS_MENU                      "Menu"
     IDS_ABOUT                     "About"
+    IDS_UPDATE_AVAILABLE          "Update available"
     IDS_PREFERENCE                "Preferences"
     IDS_VIEW_LOG                  "View log"
     IDS_RESET_OUTPUT              "Reset output (reopen devices)"
@@ -129,6 +130,7 @@ STRINGTABLE
 {
     IDS_MENU                      "메뉴"
     IDS_ABOUT                     "정보"
+    IDS_UPDATE_AVAILABLE          "업데이트 가능"
     IDS_PREFERENCE                "설정 / Settings"
     IDS_VIEW_LOG                  "로그 보기"
     IDS_RESET_OUTPUT              "출력 리셋 (장치 다시 열기)"
@@ -209,6 +211,7 @@ STRINGTABLE
 {
     IDS_MENU                      "メニュー"
     IDS_ABOUT                     "バージョン情報"
+    IDS_UPDATE_AVAILABLE          "アップデートがあります"
     IDS_PREFERENCE                "設定 / Settings"
     IDS_VIEW_LOG                  "ログを表示"
     IDS_RESET_OUTPUT              "出力をリセット（デバイスを開き直す）"

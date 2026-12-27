@@ -111,3 +111,4 @@
 #define IDS_NOTIFY_EXTRA_STOPPED_TITLE          40072
 #define IDS_NOTIFY_EXTRA_STOPPED                40073
 #define IDS_SETTINGS_FILE_NOTE                  40074
+#define IDS_UPDATE_AVAILABLE                    40075

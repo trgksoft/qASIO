@@ -35,6 +35,7 @@ const int WM_USER_PREF_SAVED = WM_USER + 14;
 // WM_COMMAND id of the tray menu item that opens the preference dialog.
 const int MENU_PREFERENCE = 0x101;
 const int MENU_ABOUT = 0x103;
+const int MENU_UPDATE = 0x106;
 
 class MessageWindow {
 public:

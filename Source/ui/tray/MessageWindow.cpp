@@ -27,6 +27,7 @@
 #include "utils/AppException.h"
 #include "res/resource.h"
 #include "TrayHandler.h"
+#include "ui/UpdateNotice.h"
 #include <tracy/Tracy.hpp>
 #include "AboutDialog.h"
 #include "ui/settings/UserPrefGUI.h"
@@ -206,6 +207,7 @@ void MessageWindowImpl::threadProc(HINSTANCE hInstDLL, HICON hIcon, MessageWindo
     p->_hWnd = hWnd;
 
     createTrayIcon(hWnd, hIcon, TEXT("qASIO"));
+    startUpdateCheck();
 
     MSG msg;
     BOOL bret;
@@ -387,6 +389,11 @@ LRESULT MessageWindowImpl::MessageWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam
                     AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
                     AppendMenuW(hMenu, MF_STRING, MENU_RESET,
                                 getResourceString(hInstance, IDS_RESET_OUTPUT).c_str());
+                    if (auto version = availableUpdate(); !version.empty()) {
+                        auto label = getResourceString(hInstance, IDS_UPDATE_AVAILABLE) + L"  " + version;
+                        AppendMenuW(hMenu, MF_SEPARATOR, 0, nullptr);
+                        AppendMenuW(hMenu, MF_STRING, MENU_UPDATE, label.c_str());
+                    }
 
                     auto hMenubar = CreateMenu();
                     AppendMenu(hMenubar, MF_POPUP, (UINT_PTR) hMenu, getResourceString(hInstance, IDS_MENU).c_str());
@@ -427,6 +434,9 @@ LRESULT MessageWindowImpl::MessageWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam
                 p->_hPrefDlg = hDlg;
                 ShowWindow(hDlg, SW_SHOW);
                 p->_hDlgSet.insert(hDlg);
+                return 0;
+            } else if (wmId == MENU_UPDATE) {
+                ShellExecuteW(hWnd, L"open", UpdateCheck::releaseUrl, nullptr, nullptr, SW_SHOW);
                 return 0;
             } else if (wmId == MENU_VIEW_LOG) {
                 viewLog();

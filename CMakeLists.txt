@@ -100,6 +100,8 @@ add_library(qASIOCore STATIC
         Source/ui/tray/AboutDialog.cpp
         Source/ui/tray/MessageWindow.cpp
         Source/ui/tray/TrayHandler.cpp
+        Source/ui/UpdateNotice.cpp
+        Source/ui/tray/UpdateCheck.cpp
 
         Source/asio/qASIO.cpp
         Source/asio/qASIOImpl.cpp
@@ -122,6 +124,7 @@ add_library(qASIOCore STATIC
         Source/audioOutputs/Direct/DirectOutput.cpp)
 
 target_compile_definitions(qASIOCore PUBLIC UNICODE _UNICODE)
+target_link_libraries(qASIOCore PRIVATE winhttp.lib)
 target_include_directories(qASIOCore PUBLIC
         Source
         Source/lib/ASIOSDK/common
@@ -165,6 +168,7 @@ add_executable(test_main
         Tests/utils/test_ringbuffer.cpp
         Tests/ui/test_dialoglayout.cpp
         Tests/ui/test_hotkey.cpp
+        Tests/ui/test_updatecheck.cpp
         Tests/logging/test_logger.cpp
         Tests/test_main.cpp
         )
