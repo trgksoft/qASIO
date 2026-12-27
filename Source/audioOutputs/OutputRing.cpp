@@ -17,6 +17,7 @@
 //
 
 #include "OutputRing.h"
+#include "interleave.h"
 #include <algorithm>
 #include <cassert>
 
@@ -71,19 +72,7 @@ bool OutputRing::take(const Destination &destination, int sampleBytes,
     _takeBuffer.resize(frames);
     for (int ch = 0; ch < _channelCount; ch++) {
         _ringBufferList[ch].get(_takeBuffer.data(), frames);
-        if (sampleBytes == 2) {
-            auto out = reinterpret_cast<int16_t *>(destination.data) + ch;
-            for (auto sample: _takeBuffer) {
-                *out = (int16_t) (sample >> 16);
-                out += _channelCount;
-            }
-        } else if (sampleBytes == 4) {
-            auto out = reinterpret_cast<int32_t *>(destination.data) + ch;
-            for (auto sample: _takeBuffer) {
-                *out = sample;
-                out += _channelCount;
-            }
-        }
+        interleaveChannel(destination.data, sampleBytes, ch, _channelCount, _takeBuffer);
     }
     return true;
 }
