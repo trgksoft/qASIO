@@ -226,38 +226,3 @@ HWND createUserPrefEditDialog(HINSTANCE hInstance, HWND hwndParent) {
     return LayoutDialog::createModeless(std::make_unique<UserPrefDialog>(hInstance, hwndParent, pref),
                                         hwndParent);
 }
-
-#ifdef QASIO_PREFGUI_MAIN
-
-#include <objbase.h>
-
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
-                   PSTR lpCmdLine, int nCmdShow) {
-    CoInitialize(nullptr);
-    initMainLog(LogFile::Append);
-    startUpdateCheck();
-
-    auto hDlg = createUserPrefEditDialog(hInstance, nullptr);
-    if (!hDlg) return 1;
-
-    MSG msg;
-    BOOL bret;
-    while ((bret = GetMessage(&msg, nullptr, 0, 0)) != 0) {
-        if (bret == -1) {
-            mainlog->error("GetMessage returned 0x{:08X}", bret);
-            break;
-        }
-        if (!IsDialogMessage(hDlg, &msg)) {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-        }
-        if (hDlg && !IsWindow(hDlg)) {
-            PostQuitMessage(0);
-            hDlg = nullptr;
-        }
-    }
-
-    return 0;
-}
-
-#endif

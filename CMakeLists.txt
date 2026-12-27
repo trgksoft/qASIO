@@ -48,8 +48,8 @@ set(SPDLOG_WCHAR_SUPPORT ON CACHE BOOL "" FORCE)
 set(SPDLOG_WCHAR_FILENAMES ON CACHE BOOL "" FORCE)
 add_subdirectory(Source/lib/spdlog EXCLUDE_FROM_ALL)
 
-# The standalone configurator compiles the same sources with QASIO_PREFGUI_MAIN.
-set(SETTINGS_SOURCES
+# The settings window, shared by the driver and the standalone configurator.
+add_library(qASIOSettings STATIC
         Source/devices/AudioDevices.cpp
 
         Source/logging/BackgroundLogSink.cpp
@@ -77,10 +77,12 @@ set(SETTINGS_SOURCES
         Source/utils/utf8convert.cpp
         Source/utils/w32StringGetter.cpp
 )
+target_compile_definitions(qASIOSettings PUBLIC UNICODE _UNICODE)
+target_include_directories(qASIOSettings PUBLIC Source)
+target_link_libraries(qASIOSettings PUBLIC spdlog::spdlog_header_only comctl32.lib uxtheme.lib imm32.lib winhttp.lib)
 
 # Driver code without the DLL entry points, shared by the DLL and the tests.
 add_library(qASIOCore STATIC
-        ${SETTINGS_SOURCES}
         Source/lib/r8brain_free_src/r8bbase.cpp
 
         Source/devices/VolumeRAII.cpp
@@ -123,14 +125,11 @@ add_library(qASIOCore STATIC
 
         Source/audioOutputs/Direct/DirectOutput.cpp)
 
-target_compile_definitions(qASIOCore PUBLIC UNICODE _UNICODE)
-target_link_libraries(qASIOCore PRIVATE winhttp.lib)
 target_include_directories(qASIOCore PUBLIC
-        Source
         Source/lib/ASIOSDK/common
         Source/lib/tracy/public
         )
-target_link_libraries(qASIOCore PUBLIC spdlog::spdlog_header_only Avrt.lib winmm.lib comctl32.lib uxtheme.lib imm32.lib ksuser.lib)
+target_link_libraries(qASIOCore PUBLIC qASIOSettings Avrt.lib winmm.lib ksuser.lib)
 if (TRACY_ENABLE)
     target_link_libraries(qASIOCore PUBLIC Tracy::TracyClient)
 endif ()
@@ -191,15 +190,9 @@ target_link_libraries(test_prefgui PRIVATE qASIOCore)
 if (CMAKE_SIZEOF_VOID_P EQUAL 4)
     add_executable(Configurator WIN32
             Source/res/resource.rc
-            ${SETTINGS_SOURCES}
+            Source/ui/settings/ConfiguratorMain.cpp
     )
-    target_include_directories(Configurator PRIVATE Source)
-    target_link_libraries(Configurator PRIVATE spdlog::spdlog_header_only comctl32.lib uxtheme.lib imm32.lib winhttp.lib)
-    target_compile_definitions(Configurator PUBLIC
-            UNICODE
-            _UNICODE
-            QASIO_PREFGUI_MAIN
-            )
+    target_link_libraries(Configurator PRIVATE qASIOSettings)
     add_dependencies(BuildAll Configurator)
 endif ()
 
