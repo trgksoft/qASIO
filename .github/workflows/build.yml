@@ -10,43 +10,67 @@ permissions:
 
 jobs:
   build:
+    name: Build and test (${{ matrix.arch }})
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86
+            msvc_arch: x86
+            binaries: |
+              Build-RelWithDebInfo/qASIO.dll
+              Build-RelWithDebInfo/Configurator.exe
+          - arch: x64
+            msvc_arch: amd64
+            binaries: Build-RelWithDebInfo/x64/qASIO64.dll
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
-      - name: Set up MSVC (x86)
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x86
-
-      - name: Build x86 driver and Configurator
+      - name: Build driver and tests
         run: |
-          cmake -S . -B build/x86 -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build/x86 --target BuildAll test_main
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "Visual Studio 2022 C++ tools not found" }
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch ${{ matrix.msvc_arch }} -HostArch amd64 -SkipAutomaticLocation
 
-      - name: Run x86 unit tests
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --target BuildAll test_main
+
+      - name: Run unit tests
         run: .\Build-RelWithDebInfo\test_main.exe
 
-      - name: Set up MSVC (x64)
-        uses: ilammy/msvc-dev-cmd@v1
+      - name: Upload installer inputs
+        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
         with:
-          arch: x64
+          name: qASIO-binaries-${{ matrix.arch }}
+          path: ${{ matrix.binaries }}
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Build x64 driver
-        run: |
-          cmake -S . -B build/x64 -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build/x64 --target BuildAll test_main
+  installer:
+    needs: build
+    if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v7
 
-      - name: Run x64 unit tests
-        run: .\Build-RelWithDebInfo\test_main.exe
+      - uses: actions/download-artifact@v8
+        with:
+          name: qASIO-binaries-x86
+          path: Build-RelWithDebInfo
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: qASIO-binaries-x64
+          path: Build-RelWithDebInfo/x64
 
       - name: Build installer
-        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
@@ -56,21 +80,20 @@ jobs:
           & $iscc InnoSetup\qASIO.iss
 
       - name: Upload installer
-        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: qASIO-installer
           path: InnoSetup/output/Setup_qASIO.exe
           if-no-files-found: error
 
   prerelease:
-    needs: build
+    needs: installer
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: qASIO-installer
 
