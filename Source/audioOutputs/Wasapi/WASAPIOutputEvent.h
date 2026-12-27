@@ -69,11 +69,6 @@ public:
 
     int64_t playedSampleCount() const override { return _playedSampleCount; }
 
-    // Without latency, which isn't measured in shared mode.
-    std::optional<OutputRing::BufferedBeforeLoad> takeBufferedBeforeLoad() override {
-        return _ring->takeBufferedBeforeLoad();
-    }
-
 private:
     void start();
 

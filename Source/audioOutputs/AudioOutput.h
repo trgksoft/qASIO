@@ -22,11 +22,9 @@
 #define TRGKASIO_AUDIOOUTPUT_H
 
 #include <Windows.h>
-#include <memory>
+#include <cstdint>
 #include <optional>
 #include <vector>
-
-#include "OutputRing.h"
 
 class AudioOutput {
 public:
@@ -35,7 +33,7 @@ public:
   virtual ~AudioOutput() = default;
 
   /**
-   * Push samples to ring central queue. This will be printed to asio.
+   * Submit one host block.
    * @param buffer `sample = buffer[channel][sampleIndex]`
    * @param hostTime the host's timestamp for the first sample, in
    *        accurateTime() seconds
@@ -58,15 +56,16 @@ public:
   /** Size of the device buffer, in frames. */
   virtual size_t deviceBufferFrames() const = 0;
 
-  /** Frames from the ring buffer the device has taken, excluding silence. */
+  /** Host frames submitted to the device, excluding silence. */
   virtual int64_t playedSampleCount() const = 0;
 
-  /**
-   * Ring buffer fill and latency seen right before each buffer event took its
-   * frames, since the previous call. Returns std::nullopt if no event came.
-   * Thread-safe.
-   */
-  virtual std::optional<OutputRing::BufferedBeforeLoad> takeBufferedBeforeLoad() = 0;
+  struct LatencyStats {
+    double mean;
+    double max;
+  };
+
+  // Poll thread only. Latency in frames since the last call, excluding hardware.
+  virtual std::optional<LatencyStats> takeLatencyStats() { return std::nullopt; }
 
   /**
    * For an output whose device clock drives the host's callbacks directly:

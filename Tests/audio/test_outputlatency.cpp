@@ -29,9 +29,9 @@ namespace {
     public:
         MeasuredOutput() : AudioOutput(2, 48000) {}
 
-        std::optional<OutputRing::BufferedBeforeLoad> measurement;
+        std::optional<LatencyStats> measurement;
 
-        std::optional<OutputRing::BufferedBeforeLoad> takeBufferedBeforeLoad() override {
+        std::optional<LatencyStats> takeLatencyStats() override {
             return std::exchange(measurement, std::nullopt);
         }
 
@@ -49,19 +49,19 @@ TEST_CASE("Output latency samples once per second and reports every ten seconds"
     log.set_level(spdlog::level::trace);
     OutputLatency latency(48000, log, 0);
     MeasuredOutput output;
-    output.measurement = OutputRing::BufferedBeforeLoad{0, 0, 96, 240};
+    output.measurement = AudioOutput::LatencyStats{96, 240};
     REQUIRE_FALSE(latency.update(&output, 0.9));
     REQUIRE(latency.update(&output, 1) == 96);
     REQUIRE_FALSE(latency.update(&output, 2));
     REQUIRE(messages.str().empty());
 
     SECTION("the peak spans samples but not reports") {
-        output.measurement = OutputRing::BufferedBeforeLoad{0, 0, 48, 96};
+        output.measurement = AudioOutput::LatencyStats{48, 96};
         for (int t = 3; t < 10; ++t) latency.update(&output, t);
         REQUIRE(messages.str().empty());
         REQUIRE_FALSE(latency.update(&output, 10));
         REQUIRE(messages.str().find("mean 1.00ms (48 frames), max 5.00ms") != std::string::npos);
-        output.measurement = OutputRing::BufferedBeforeLoad{0, 0, 48, 96};
+        output.measurement = AudioOutput::LatencyStats{48, 96};
         for (int t = 11; t <= 20; ++t) latency.update(&output, t);
         REQUIRE(messages.str().find("max 2.00ms") != std::string::npos);
     }
@@ -75,7 +75,7 @@ TEST_CASE("Output latency samples once per second and reports every ten seconds"
     SECTION("a replacement starts with a fresh peak and played frame count") {
         for (int t = 3; t <= 9; ++t) latency.update(nullptr, t);
         latency.reset(1024);
-        output.measurement = OutputRing::BufferedBeforeLoad{0, 0, 48, 96};
+        output.measurement = AudioOutput::LatencyStats{48, 96};
         REQUIRE_FALSE(latency.update(&output, 9.5));
         REQUIRE(latency.update(&output, 10) == 48);
         REQUIRE(messages.str().find("max 2.00ms") != std::string::npos);

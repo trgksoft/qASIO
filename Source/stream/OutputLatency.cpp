@@ -34,9 +34,9 @@ void OutputLatency::reset(int64_t currentFrame) {
 std::optional<double> OutputLatency::update(AudioOutput *output, double now) {
     std::optional<double> freshMean;
     if (_sampleInterval.due(now) && output) {
-        if (auto buffered = output->takeBufferedBeforeLoad()) {
-            _mean = buffered->latencyMean;
-            _maxSinceLog = std::max(_maxSinceLog, buffered->latencyMax.value_or(0));
+        if (auto stats = output->takeLatencyStats()) {
+            _mean = stats->mean;
+            _maxSinceLog = std::max(_maxSinceLog, stats->max);
             freshMean = _mean;
         }
     }

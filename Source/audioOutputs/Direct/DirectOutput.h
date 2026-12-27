@@ -49,8 +49,10 @@ public:
 
     int64_t playedSampleCount() const override { return _playedSampleCount; }
 
-    std::optional<OutputRing::BufferedBeforeLoad> takeBufferedBeforeLoad() override {
-        return _ring->takeBufferedBeforeLoad();
+    std::optional<LatencyStats> takeLatencyStats() override {
+        auto stats = _ring->takeBufferedBeforeLoad();
+        if (!stats || !stats->latencyMean) return std::nullopt;
+        return LatencyStats{*stats->latencyMean, *stats->latencyMax};
     }
 
     HANDLE hostClockEvent() override { return _started ? _stream->playedEvent() : nullptr; }
