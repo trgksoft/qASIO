@@ -19,6 +19,16 @@
 #include "WaveRTStream.h"
 #include <cstring>
 #include "utils/accurateTime.h"
+#include "logging/logger.h"
+
+namespace {
+    // Packet count N means packets [0, N) are complete. Hardware is
+    // transferring N, so write packet N+1 into the two-packet buffer.
+    constexpr int writableHalf(ULONG count) { return (count + 1UL) & 1UL; }
+
+    static_assert(writableHalf(1) == 0 && writableHalf(2) == 1);
+    static_assert(writableHalf(5) == 0 && writableHalf(ULONG_MAX) == 0);
+}
 
 DWORD WaveRTStream::open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
                          size_t blockFrames) {
@@ -46,6 +56,7 @@ DWORD WaveRTStream::start() {
     if (_pin.needsMemoryBarrier()) MemoryBarrier();
     DWORD error = _pin.run();
     _next = 0;
+    _usePacketCount = true;
     _lastEventTime = accurateTime();
     return error;
 }
@@ -53,8 +64,20 @@ DWORD WaveRTStream::start() {
 DWORD WaveRTStream::beginWrite(uint8_t *&data, double eventTime) {
     const double interval = eventTime - _lastEventTime;
     _lastEventTime = eventTime;
-    // The two halves share one event. A long gap can hide a missed notification.
-    if (interval * _format.Format.nSamplesPerSec > deviceBufferFrames()) {
+    if (_usePacketCount) {
+        ULONG count = 0;
+        DWORD error = _pin.packetCount(count);
+        if (error == ERROR_SUCCESS) {
+            _next = writableHalf(count);
+        } else {
+            // Some drivers expose only the shared event. Avoid a failing
+            // property request on every block for the rest of this run.
+            _usePacketCount = false;
+            if (mainlog) mainlog->debug("WaveRT: packet count unavailable ({}), alternating halves", error);
+        }
+    }
+    // Without a packet count, a full buffer gap can hide a missed event.
+    if (!_usePacketCount && interval * _format.Format.nSamplesPerSec > deviceBufferFrames()) {
         _failedStep = "WaveRT notification synchronization";
         return ERROR_TIMEOUT;
     }

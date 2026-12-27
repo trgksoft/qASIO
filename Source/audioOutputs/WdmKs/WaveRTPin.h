@@ -43,6 +43,9 @@ public:
     DWORD run();
     void close();
 
+    /** Number of render packets fully transferred to hardware since STOP. */
+    DWORD packetCount(ULONG &count) const;
+
     /** Current read position of the DMA, as a byte offset into the buffer. */
     bool position(ULONG *offset);
 

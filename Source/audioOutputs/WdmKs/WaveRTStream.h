@@ -44,6 +44,7 @@ public:
 private:
     WaveRTPin _pin;
     int _next = 0;
+    bool _usePacketCount = true;
     double _lastEventTime = 0;
     WAVEFORMATEXTENSIBLE _format{};
     size_t _frameBytes = 0;
