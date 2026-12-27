@@ -62,7 +62,9 @@ set(SETTINGS_SOURCES
         Source/ui/Hotkey.cpp
         Source/ui/HotkeyBox.cpp
         Source/ui/LayoutDialog.cpp
+        Source/ui/UpdateNotice.cpp
         Source/ui/VisualStyles.cpp
+        Source/ui/tray/UpdateCheck.cpp
 
         Source/ui/settings/AdvancedPage.cpp
         Source/ui/settings/DeviceList.cpp
@@ -100,8 +102,6 @@ add_library(qASIOCore STATIC
         Source/ui/tray/AboutDialog.cpp
         Source/ui/tray/MessageWindow.cpp
         Source/ui/tray/TrayHandler.cpp
-        Source/ui/UpdateNotice.cpp
-        Source/ui/tray/UpdateCheck.cpp
 
         Source/asio/qASIO.cpp
         Source/asio/qASIOImpl.cpp
@@ -194,7 +194,7 @@ if (CMAKE_SIZEOF_VOID_P EQUAL 4)
             ${SETTINGS_SOURCES}
     )
     target_include_directories(Configurator PRIVATE Source)
-    target_link_libraries(Configurator PRIVATE spdlog::spdlog_header_only comctl32.lib uxtheme.lib imm32.lib)
+    target_link_libraries(Configurator PRIVATE spdlog::spdlog_header_only comctl32.lib uxtheme.lib imm32.lib winhttp.lib)
     target_compile_definitions(Configurator PUBLIC
             UNICODE
             _UNICODE

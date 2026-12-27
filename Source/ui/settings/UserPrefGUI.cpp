@@ -29,6 +29,9 @@
 
 #include "res/resource.h"
 #include "ui/tray/MessageWindow.h"
+#include "ui/UpdateNotice.h"
+#include "ui/VisualStyles.h"
+#include <shellapi.h>
 
 #include <spdlog/fmt/xchar.h>
 #include <windowsx.h>
@@ -50,6 +53,9 @@ namespace {
     protected:
         void build() override {
             SetWindowTextW(hWnd(), str(IDS_PREFERENCE_TITLE).c_str());
+
+            _updateRow = layout().row(DialogLayout::kRoot, {});
+            addUpdateNotice(*this, _updateRow);
 
             if (onlyLegacySettingsExist()) {
                 auto row = layout().row(DialogLayout::kRoot, {});
@@ -105,7 +111,9 @@ namespace {
             layout().setPixelSize(_hTab, tabSize);
             auto width = tabSize.cx + 2 * layout().margin();
             resizeClient(width, layout().arrange(width));
-            if (auto info = item(IDC_SETTINGS_FILE_ICON)) {
+            for (auto id : {IDC_UPDATE_ICON, IDC_SETTINGS_FILE_ICON}) {
+                auto info = item(id);
+                if (!info) continue;
                 // A shared system icon can be larger than the control at this DPI.
                 RECT bounds{};
                 GetClientRect(info, &bounds);
@@ -132,11 +140,21 @@ namespace {
         }
 
         void onCommand(int id, int code) override {
+            if (id == UPDATE_READY) {
+                VisualStylesRAII styles(_hInstance);
+                if (addUpdateNotice(*this, _updateRow)) arrange();
+                return;
+            }
+            if (id == IDB_RELEASE && code == BN_CLICKED) {
+                ShellExecuteW(hWnd(), L"open", UpdateCheck::releaseUrl, nullptr, nullptr, SW_SHOW);
+                return;
+            }
             if (id == IDCANCEL) close(false);
             if (id == IDOK) save();
         }
 
         void onDestroy() override {
+            if (auto info = item(IDC_UPDATE_ICON)) setInfoIcon(info, nullptr);
             if (auto info = item(IDC_SETTINGS_FILE_ICON)) setInfoIcon(info, nullptr);
             if (_hWndOwner) SendMessage(_hWndOwner, WM_USER_REMOVEDLG, 0, (LPARAM) hWnd());
         }
@@ -181,6 +199,7 @@ namespace {
         }
 
         HWND _hWndOwner;
+        DialogLayout::Node _updateRow = DialogLayout::kRoot;
         HWND _hTab = nullptr;
         PrefEditState _state;
         SoundPage _soundPage;
@@ -216,6 +235,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
                    PSTR lpCmdLine, int nCmdShow) {
     CoInitialize(nullptr);
     initMainLog(LogFile::Append);
+    startUpdateCheck();
 
     auto hDlg = createUserPrefEditDialog(hInstance, nullptr);
     if (!hDlg) return 1;
