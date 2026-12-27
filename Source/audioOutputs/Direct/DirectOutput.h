@@ -28,22 +28,11 @@
 #include "audioOutputs/AudioOutput.h"
 #include "audioOutputs/OutputRing.h"
 
-/**
- * Exclusive output buffered as two halves of one ASIO buffer each (see
- * RenderDeviceStream). The device events drive the host's callbacks through
- * hostClockEvent(), and pushSamples() writes each block straight into the half
- * that just played, so the device always holds one half ahead.
- *
- * When one event stands for both halves, a whole buffer without one means one
- * was missed and the halves are out of step. Then, or when a write fails, the
- * output stops and asks to be reopened (needsReopen()): the poll thread
- * handles the events, and reopening the stream there would hold up the host.
- */
+/** Device events drive the host. Each callback supplies one render block. */
 class DirectOutput : public AudioOutput {
 public:
     /**
-     * Takes `stream`, whose halves must be one ASIO buffer each, stopped until
-     * startHostClock().
+     * Takes a stopped stream with one ASIO buffer per write.
      * @param deviceId for logs
      */
     DirectOutput(std::wstring deviceId, std::unique_ptr<RenderDeviceStream> stream, int channelCount, int sampleRate);
@@ -56,7 +45,7 @@ public:
 
     const wchar_t *backendName() const override { return _stream->name(); }
 
-    size_t deviceBufferFrames() const override { return 2 * _halfFrames; }
+    size_t deviceBufferFrames() const override { return _stream->deviceBufferFrames(); }
 
     int64_t playedSampleCount() const override { return _playedSampleCount; }
 
@@ -64,7 +53,7 @@ public:
         return _ring->takeBufferedBeforeLoad();
     }
 
-    HANDLE hostClockEvent() override { return _started ? _stream->playedEvent(_next) : nullptr; }
+    HANDLE hostClockEvent() override { return _started ? _stream->playedEvent() : nullptr; }
 
     bool startHostClock() override;
 
@@ -75,19 +64,14 @@ public:
 private:
     // Stops and asks to be reopened.
     void stopForReopen();
-    /** Returns false if the output stopped instead. */
-    bool onPlayed();
-    // Fills the half that just played from the ring buffer, or with silence.
-    void fillHalf();
+    DWORD writeBlock();
 
     const std::wstring _deviceId;
     std::unique_ptr<RenderDeviceStream> _stream;
-    const size_t _halfFrames;
+    const size_t _blockFrames;
 
     // Used by the poll thread, which handles the events.
-    int _next = 0;
-    // An event came since the last block, so the half it played is free.
-    bool _halfPlayed = false;
+    bool _writePending = false;
     double _lastPlayedTime = 0;
     bool _startCalled = false;
 

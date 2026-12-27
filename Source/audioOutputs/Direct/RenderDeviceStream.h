@@ -23,40 +23,27 @@
 #include <mmreg.h>
 #include <cstdint>
 
-/**
- * An exclusive render stream buffered as two halves that play in turn. Each
- * half signals its event once it has played, and is then refilled and
- * submitted. Opening is up to each implementation. Methods returning DWORD
- * return a Win32 error code, and failedStep() names the request that failed.
- */
+/** Event-driven device output. Each event allows one block to be written. */
 class RenderDeviceStream {
 public:
     virtual ~RenderDeviceStream() = default;
 
-    /** Starts playing, half 0 first, both halves silent. */
     virtual DWORD start() = 0;
 
     virtual void close() = 0;
 
     virtual const WAVEFORMATEXTENSIBLE &format() const = 0;
 
-    virtual size_t halfFrames() const = 0;
+    /** Frames per write and total device buffer size, respectively. */
+    virtual size_t blockFrames() const = 0;
+    virtual size_t deviceBufferFrames() const = 0;
 
-    /** Where half `index` (0 or 1) is written, until it is submitted. */
-    virtual uint8_t *half(int index) = 0;
+    /** Wait for this event before writing the next block. */
+    virtual HANDLE playedEvent() const = 0;
 
-    /** Signaled once half `index` has played and can be refilled. */
-    virtual HANDLE playedEvent(int index) const = 0;
-
-    /** Hands a refilled half back to the device. */
-    virtual DWORD submit(int index) = 0;
-
-    /**
-     * Whether one signal can stand for both halves, so that a missed one goes
-     * unnoticed and puts the halves out of step. The caller detects it from
-     * the time between signals.
-     */
-    virtual bool sharesOneEvent() const = 0;
+    /** Pass the event timestamp in seconds. On success, fill exactly one block in data and call endWrite() once. */
+    virtual DWORD beginWrite(uint8_t *&data, double eventTime) = 0;
+    virtual DWORD endWrite() = 0;
 
     /** For logs and the tray tooltip. */
     virtual const wchar_t *name() const = 0;

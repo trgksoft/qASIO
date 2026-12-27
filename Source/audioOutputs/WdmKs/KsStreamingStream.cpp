@@ -30,7 +30,7 @@ DWORD KsStreamingStream::fail(const char *step, DWORD error) {
 }
 
 DWORD KsStreamingStream::open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
-                              size_t halfFrames) {
+                              size_t blockFrames) {
     close();
     _filter = openKsFilter(filterPath);
     if (_filter == INVALID_HANDLE_VALUE) return fail("CreateFile(filter)", GetLastError());
@@ -40,11 +40,11 @@ DWORD KsStreamingStream::open(const std::wstring &filterPath, ULONG pinId, const
     }
 
     _format = format;
-    _halfFrames = halfFrames;
-    _halfBytes = halfFrames * format.Format.nBlockAlign;
+    _blockFrames = blockFrames;
+    _blockBytes = blockFrames * format.Format.nBlockAlign;
     for (auto &packet: _packets) {
         // Page aligned, which satisfies any alignment the driver's framing asks for.
-        packet.data = static_cast<uint8_t *>(VirtualAlloc(nullptr, _halfBytes, MEM_COMMIT | MEM_RESERVE,
+        packet.data = static_cast<uint8_t *>(VirtualAlloc(nullptr, _blockBytes, MEM_COMMIT | MEM_RESERVE,
                                                           PAGE_READWRITE));
         packet.overlapped.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         if (!packet.data || !packet.overlapped.hEvent) {
@@ -59,30 +59,35 @@ DWORD KsStreamingStream::open(const std::wstring &filterPath, ULONG pinId, const
 DWORD KsStreamingStream::start() {
     // Queue both packets before running, so the device starts with a full buffer.
     if (DWORD error = ksSetPinState(_pin, &_state, KSSTATE_PAUSE)) return fail("KSPROPERTY_CONNECTION_STATE", error);
+    _next = 0;
     for (int i = 0; i < 2; i++) {
-        memset(_packets[i].data, 0, _halfBytes);
-        if (DWORD error = submit(i)) return error;
+        memset(_packets[_next].data, 0, _blockBytes);
+        if (DWORD error = endWrite()) return error;
     }
     if (DWORD error = ksSetPinState(_pin, &_state, KSSTATE_RUN)) return fail("KSPROPERTY_CONNECTION_STATE", error);
     return ERROR_SUCCESS;
 }
 
-DWORD KsStreamingStream::submit(int index) {
-    auto &packet = _packets[index];
+DWORD KsStreamingStream::beginWrite(uint8_t *&data, double) {
+    auto &packet = _packets[_next];
     DWORD bytes;
-    if (packet.pending) {
-        packet.pending = false;
-        if (!GetOverlappedResult(_pin, &packet.overlapped, &bytes, FALSE)) {
-            return fail("IOCTL_KS_WRITE_STREAM (completion)", GetLastError());
-        }
+    if (!GetOverlappedResult(_pin, &packet.overlapped, &bytes, FALSE)) {
+        return fail("IOCTL_KS_WRITE_STREAM (completion)", GetLastError());
     }
+    packet.pending = false;
+    data = packet.data;
+    return ERROR_SUCCESS;
+}
 
+DWORD KsStreamingStream::endWrite() {
+    auto &packet = _packets[_next];
+    DWORD bytes;
     packet.header = {};
     packet.header.Size = sizeof(KSSTREAM_HEADER);
     packet.header.PresentationTime.Numerator = 1;
     packet.header.PresentationTime.Denominator = 1;
-    packet.header.FrameExtent = (ULONG) _halfBytes;
-    packet.header.DataUsed = (ULONG) _halfBytes;
+    packet.header.FrameExtent = (ULONG) _blockBytes;
+    packet.header.DataUsed = (ULONG) _blockBytes;
     packet.header.Data = packet.data;
     ResetEvent(packet.overlapped.hEvent);
 
@@ -93,6 +98,7 @@ DWORD KsStreamingStream::submit(int index) {
         if (error != ERROR_IO_PENDING) return fail("IOCTL_KS_WRITE_STREAM", error);
     }
     packet.pending = true;
+    _next ^= 1;
     return ERROR_SUCCESS;
 }
 

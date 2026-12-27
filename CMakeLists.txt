@@ -155,6 +155,7 @@ add_executable(test_main
         Tests/audio/test_loopback.cpp
         Tests/audio/test_mixlevel.cpp
         Tests/audio/test_outputlatency.cpp
+        Tests/audio/test_directoutput.cpp
         Tests/audio/test_outputring.cpp
         Tests/pref/test_userpref.cpp
         Tests/pref/test_loopback.cpp

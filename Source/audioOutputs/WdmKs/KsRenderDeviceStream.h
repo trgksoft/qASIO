@@ -26,9 +26,9 @@
 /** A RenderDeviceStream on a kernel streaming render pin. failedStep() names the KS request that failed. */
 class KsRenderDeviceStream : public RenderDeviceStream {
 public:
-    /** Opens the pin with halves of about halfFrames frames; see halfFrames(). */
+    /** Opens the pin with the requested block size. Check blockFrames() for the actual size. */
     virtual DWORD open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
-                       size_t halfFrames) = 0;
+                       size_t blockFrames) = 0;
 };
 
 #endif //TRGKASIO_KSRENDERDEVICESTREAM_H

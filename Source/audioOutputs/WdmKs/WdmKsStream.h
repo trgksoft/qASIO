@@ -33,12 +33,12 @@ enum class KsTransport {
 
 /**
  * Opens the first render pin of the device's KS filters that can stream through
- * `transport` with halves of exactly `halfFrames`. A pin the audio engine holds
+ * `transport` with blocks of exactly `blockFrames`. A pin the audio engine holds
  * is freed by opening the device in WASAPI exclusive mode for a moment. The
  * format is the one WASAPI exclusive mode would use.
  * @throws AppException if no pin can be opened
  */
 std::unique_ptr<RenderDeviceStream> openWdmKsStream(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
-                                            int sampleRate, size_t halfFrames, KsTransport transport);
+                                            int sampleRate, size_t blockFrames, KsTransport transport);
 
 #endif //TRGKASIO_WDMKSSTREAM_H

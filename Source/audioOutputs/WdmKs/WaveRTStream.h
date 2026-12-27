@@ -29,23 +29,25 @@
 class WaveRTStream : public KsRenderDeviceStream {
 public:
     DWORD open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
-               size_t halfFrames) override;
+               size_t blockFrames) override;
     DWORD start() override;
     void close() override { _pin.close(); }
     const WAVEFORMATEXTENSIBLE &format() const override { return _format; }
-    size_t halfFrames() const override { return _halfFrames; }
-    uint8_t *half(int index) override { return _pin.buffer() + index * _halfFrames * _frameBytes; }
-    HANDLE playedEvent(int) const override { return _pin.notificationEvent(); }
-    DWORD submit(int index) override;
-    bool sharesOneEvent() const override { return true; }
+    size_t blockFrames() const override { return _blockFrames; }
+    size_t deviceBufferFrames() const override { return 2 * _blockFrames; }
+    HANDLE playedEvent() const override { return _pin.notificationEvent(); }
+    DWORD beginWrite(uint8_t *&data, double eventTime) override;
+    DWORD endWrite() override;
     const wchar_t *name() const override { return L"WaveRT"; }
     const char *failedStep() const override { return _failedStep ? _failedStep : _pin.failedStep(); }
 
 private:
     WaveRTPin _pin;
+    int _next = 0;
+    double _lastEventTime = 0;
     WAVEFORMATEXTENSIBLE _format{};
     size_t _frameBytes = 0;
-    size_t _halfFrames = 0;
+    size_t _blockFrames = 0;
     const char *_failedStep = nullptr;
 };
 

@@ -27,9 +27,9 @@
 DirectOutput::DirectOutput(std::wstring deviceId, std::unique_ptr<RenderDeviceStream> stream, int channelCount,
                            int sampleRate)
         : AudioOutput(channelCount, sampleRate), _deviceId(std::move(deviceId)), _stream(std::move(stream)),
-          _halfFrames(_stream->halfFrames()) {
+          _blockFrames(_stream->blockFrames()) {
     ZoneScoped;
-    _ring = std::make_unique<OutputRing>(_channelNum, sampleRate, (UINT32) _halfFrames, 6 * _halfFrames);
+    _ring = std::make_unique<OutputRing>(_channelNum, sampleRate, (UINT32) _blockFrames, 6 * _blockFrames);
 }
 
 bool DirectOutput::startHostClock() {
@@ -42,7 +42,6 @@ bool DirectOutput::startHostClock() {
                        utf8_to_wstring(_stream->failedStep()), error);
         return false;
     }
-    _lastPlayedTime = accurateTime();
     _started = true;
     return true;
 }
@@ -58,68 +57,50 @@ void DirectOutput::stopForReopen() {
     _reopenRequested = true;
 }
 
-bool DirectOutput::onPlayed() {
-    double now = accurateTime();
-    double interval = now - _lastPlayedTime;
-    _lastPlayedTime = now;
-
-    // Events come every half buffer, so a whole buffer without one means one
-    // was missed. When both halves share an event, the halves are then out of
-    // step, and only a fresh start brings them back.
-    if (_stream->sharesOneEvent() && interval * _sampleRate > (double) (2 * _halfFrames)) {
-        mainlog->warn(L"{} {}: {:.2f}ms since the previous event (buffer {:.2f}ms)", _deviceId, _stream->name(),
-                      interval * 1000, 1000.0 * 2 * _halfFrames / _sampleRate);
-        stopForReopen();
-        return false;
-    }
-    return true;
-}
-
-void DirectOutput::fillHalf() {
+DWORD DirectOutput::writeBlock() {
     ZoneScoped;
-    // The other half is still to play.
+    uint8_t *data = nullptr;
+    if (DWORD error = _stream->beginWrite(data, _lastPlayedTime)) return error;
     const auto &format = _stream->format().Format;
-    OutputRing::Destination destination{_stream->half(_next), _halfFrames};
-    bool taken = _ring->take(destination, format.wBitsPerSample / 8, (double) _halfFrames, _lastPlayedTime);
+    OutputRing::Destination destination{data, _blockFrames};
+    bool taken = _ring->take(destination, format.wBitsPerSample / 8, (double) _blockFrames, _lastPlayedTime);
     if (taken) {
-        _playedSampleCount += (int64_t) _halfFrames;
+        _playedSampleCount += (int64_t) _blockFrames;
     } else {
-        memset(destination.data, 0, _halfFrames * format.nBlockAlign);
+        memset(destination.data, 0, _blockFrames * format.nBlockAlign);
     }
-    DWORD error = _stream->submit(_next);
-    _next ^= 1;
-
+    DWORD error = _stream->endWrite();
     if (!taken) {
         mainlog->warn(L"{} [----------] Skipped pushing to {}", _deviceId, _stream->name());
     }
-    if (error != ERROR_SUCCESS) {
+    return error;
+}
+
+void DirectOutput::pushSamples(const std::vector<std::vector<int32_t>> &buffer, double hostTime) {
+    ZoneScoped;
+    if (!_started) return;
+    if (buffer.size() != (size_t) _channelNum || buffer[0].size() != _blockFrames) {
+        mainlog->error(L"{} {}: invalid buffer {}x{}, expected {}x{}", _deviceId, _stream->name(),
+                       buffer.size(), buffer.empty() ? 0 : buffer[0].size(), _channelNum, _blockFrames);
+        return;
+    }
+    // Timer-driven callbacks do not grant access to a device buffer.
+    if (!_writePending) return;
+    _writePending = false;
+    if (!_ring->push(buffer, hostTime)) {
+        mainlog->warn(L"{} [++++++++++] Write overflow!", _deviceId);
+        return;
+    }
+    if (DWORD error = writeBlock()) {
         mainlog->error(L"{} {}: {} failed ({})", _deviceId, _stream->name(),
                        utf8_to_wstring(_stream->failedStep()), error);
         stopForReopen();
     }
 }
 
-void DirectOutput::pushSamples(const std::vector<std::vector<int32_t>> &buffer, double hostTime) {
-    ZoneScoped;
-    if (!_started) return;
-    if (buffer.size() != (size_t) _channelNum || buffer[0].size() != _halfFrames) {
-        mainlog->error(L"{} {}: invalid buffer {}x{}, expected {}x{}", _deviceId, _stream->name(),
-                       buffer.size(), buffer.empty() ? 0 : buffer[0].size(), _channelNum, _halfFrames);
-        return;
-    }
-    // Without an event, as when the poll timer stands in for missing events,
-    // both halves are still the device's.
-    if (!_halfPlayed) return;
-    _halfPlayed = false;
-    if (!_ring->push(buffer, hostTime)) {
-        mainlog->warn(L"{} [++++++++++] Write overflow!", _deviceId);
-        return;
-    }
-    // The block just pushed is exactly the half that just played.
-    fillHalf();
-}
-
 bool DirectOutput::hostClockTick() {
-    _halfPlayed = _started && onPlayed();
-    return _halfPlayed;
+    if (!_started) return false;
+    _lastPlayedTime = accurateTime();
+    _writePending = true;
+    return true;
 }

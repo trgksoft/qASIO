@@ -20,38 +20,31 @@
 #define TRGKASIO_WASAPIEXCLUSIVESTREAM_H
 
 #include <memory>
-#include <vector>
 #include <mmdeviceapi.h>
 #include <Audioclient.h>
 #include "audioOutputs/Direct/RenderDeviceStream.h"
 #include "pref/UserPref.h"
 
-/**
- * WASAPI exclusive mode, event driven, with a period of one half. WASAPI
- * hands out one period to fill per event, which plays after the one playing;
- * the halves are those two periods in turn.
- */
+/** WASAPI hands out one writable period per event. */
 class WasapiExclusiveStream : public RenderDeviceStream {
 public:
     /**
-     * Opens the device with a period of exactly `halfFrames`.
+     * Opens the device with a period of exactly `blockFrames`.
      * @throws AppException if the device can't take that period, or can't be opened in exclusive mode
      */
     static std::unique_ptr<RenderDeviceStream> open(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
-                                            int sampleRate, size_t halfFrames);
+                                            int sampleRate, size_t blockFrames);
 
     ~WasapiExclusiveStream() override;
 
     DWORD start() override;
     void close() override;
     const WAVEFORMATEXTENSIBLE &format() const override { return _format; }
-    size_t halfFrames() const override { return _halfFrames; }
-    uint8_t *half(int index) override;
-    HANDLE playedEvent(int) const override { return _event; }
-    DWORD submit(int index) override;
-    // WASAPI hands out the next period itself, so a missed event can't put
-    // the halves out of step.
-    bool sharesOneEvent() const override { return false; }
+    size_t blockFrames() const override { return _blockFrames; }
+    size_t deviceBufferFrames() const override { return _blockFrames; }
+    HANDLE playedEvent() const override { return _event; }
+    DWORD beginWrite(uint8_t *&data, double eventTime) override;
+    DWORD endWrite() override;
     const wchar_t *name() const override { return L"WASAPI exclusive"; }
     const char *failedStep() const override { return _failedStep; }
 
@@ -64,11 +57,8 @@ private:
     std::shared_ptr<IAudioRenderClient> _render;
     HANDLE _event = nullptr;
     WAVEFORMATEXTENSIBLE _format{};
-    size_t _halfFrames = 0;
+    size_t _blockFrames = 0;
     bool _running = false;
-    // Written instead when GetBuffer fails, which submit() then reports.
-    std::vector<uint8_t> _scratch;
-    HRESULT _getBufferError = S_OK;
     const char *_failedStep = "";
 };
 

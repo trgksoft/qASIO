@@ -47,7 +47,7 @@ namespace {
 }
 
 std::unique_ptr<RenderDeviceStream> openWdmKsStream(const std::shared_ptr<IMMDevice> &pDevice, const UserPrefSnapshot &pref,
-                                            int sampleRate, size_t halfFrames, KsTransport transport) {
+                                            int sampleRate, size_t blockFrames, KsTransport transport) {
     auto deviceId = getDeviceId(pDevice);
 
     // The format WASAPI exclusive mode would use, which the driver supports.
@@ -72,11 +72,11 @@ std::unique_ptr<RenderDeviceStream> openWdmKsStream(const std::shared_ptr<IMMDev
         std::unique_ptr<KsRenderDeviceStream> stream;
         if (looped) stream = std::make_unique<WaveRTStream>();
         else stream = std::make_unique<KsStreamingStream>();
-        DWORD error = stream->open(pin.filterPath, pin.pinId, waveFormat, halfFrames);
+        DWORD error = stream->open(pin.filterPath, pin.pinId, waveFormat, blockFrames);
         if (error == ERROR_NO_SYSTEM_RESOURCES) {
             mainlog->info(L"{} WDM-KS: pin {} busy, preempting the audio engine", deviceId, pin.pinId);
             preemptAudioEngine(pDevice, pref, sampleRate);
-            error = stream->open(pin.filterPath, pin.pinId, waveFormat, halfFrames);
+            error = stream->open(pin.filterPath, pin.pinId, waveFormat, blockFrames);
         }
         if (error != ERROR_SUCCESS) {
             mainlog->warn(L"{} WDM-KS: cannot open pin {} through {}: {} failed ({})", deviceId, pin.pinId,
@@ -84,12 +84,12 @@ std::unique_ptr<RenderDeviceStream> openWdmKsStream(const std::shared_ptr<IMMDev
             continue;
         }
 
-        mainlog->info(L"{} WDM-KS: opened pin {} \"{}\" on {} through {}, halves of {} frames",
-                      deviceId, pin.pinId, pin.name, pin.filterPath, stream->name(), stream->halfFrames());
-        if (stream->halfFrames() != halfFrames) {
+        mainlog->info(L"{} WDM-KS: opened pin {} \"{}\" on {} through {}, blocks of {} frames",
+                      deviceId, pin.pinId, pin.name, pin.filterPath, stream->name(), stream->blockFrames());
+        if (stream->blockFrames() != blockFrames) {
             stream->close();
-            throw AppException(fmt::format("WDM-KS: the driver made the halves {} frames, not {}",
-                                           stream->halfFrames(), halfFrames));
+            throw AppException(fmt::format("WDM-KS: the driver made the blocks {} frames, not {}",
+                                           stream->blockFrames(), blockFrames));
         }
         return stream;
     }

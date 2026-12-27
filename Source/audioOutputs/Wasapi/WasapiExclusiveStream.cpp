@@ -28,10 +28,10 @@
 
 std::unique_ptr<RenderDeviceStream> WasapiExclusiveStream::open(const std::shared_ptr<IMMDevice> &pDevice,
                                                         const UserPrefSnapshot &pref, int sampleRate,
-                                                        size_t halfFrames) {
+                                                        size_t blockFrames) {
     auto deviceId = getDeviceId(pDevice);
     // In 100ns units, which the driver turns back into frames by rounding.
-    auto period = (REFERENCE_TIME) std::lround((double) halfFrames * 1e7 / sampleRate);
+    auto period = (REFERENCE_TIME) std::lround((double) blockFrames * 1e7 / sampleRate);
 
     {
         IAudioClient *probe = nullptr;
@@ -43,9 +43,9 @@ std::unique_ptr<RenderDeviceStream> WasapiExclusiveStream::open(const std::share
         if (SUCCEEDED(client->GetDevicePeriod(&defaultPeriod, &minimumPeriod)) && period < minimumPeriod) {
             auto minimumFrames = (long) std::ceil((double) minimumPeriod * sampleRate / 1e7);
             mainlog->error(L"{} WASAPI exclusive: the ASIO buffer of {} frames is shorter than the "
-                           L"device's minimum period of {} frames", deviceId, halfFrames, minimumFrames);
+                           L"device's minimum period of {} frames", deviceId, blockFrames, minimumFrames);
             throw AppException(fmt::format("the ASIO buffer of {} frames is shorter than the device's "
-                                           "minimum period of {} frames", halfFrames, minimumFrames));
+                                           "minimum period of {} frames", blockFrames, minimumFrames));
         }
     }
 
@@ -56,12 +56,12 @@ std::unique_ptr<RenderDeviceStream> WasapiExclusiveStream::open(const std::share
     }
 
     UINT32 bufferFrames = 0;
-    if (FAILED(stream->_client->GetBufferSize(&bufferFrames)) || bufferFrames != halfFrames) {
+    if (FAILED(stream->_client->GetBufferSize(&bufferFrames)) || bufferFrames != blockFrames) {
         mainlog->error(L"{} WASAPI exclusive: the driver made the period {} frames, not {}", deviceId,
-                       bufferFrames, halfFrames);
-        throw AppException(fmt::format("the device can't take a period of {} frames", halfFrames));
+                       bufferFrames, blockFrames);
+        throw AppException(fmt::format("the device can't take a period of {} frames", blockFrames));
     }
-    stream->_halfFrames = halfFrames;
+    stream->_blockFrames = blockFrames;
 
     stream->_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     IAudioRenderClient *render = nullptr;
@@ -70,9 +70,8 @@ std::unique_ptr<RenderDeviceStream> WasapiExclusiveStream::open(const std::share
         throw AppException("WASAPI exclusive: cannot set up the event or the render client");
     }
     stream->_render = make_autorelease(render);
-    stream->_scratch.resize(halfFrames * stream->_format.Format.nBlockAlign);
 
-    mainlog->info(L"{} WASAPI exclusive: period of {} frames, {} bit", deviceId, halfFrames,
+    mainlog->info(L"{} WASAPI exclusive: period of {} frames, {} bit", deviceId, blockFrames,
                   stream->_format.Format.wBitsPerSample);
     return stream;
 }
@@ -89,9 +88,9 @@ DWORD WasapiExclusiveStream::fail(const char *step, HRESULT hr) {
 DWORD WasapiExclusiveStream::start() {
     // Exclusive mode wants the first period written before it starts.
     BYTE *data = nullptr;
-    HRESULT hr = _render->GetBuffer((UINT32) _halfFrames, &data);
+    HRESULT hr = _render->GetBuffer((UINT32) _blockFrames, &data);
     if (FAILED(hr)) return fail("IAudioRenderClient::GetBuffer", hr);
-    hr = _render->ReleaseBuffer((UINT32) _halfFrames, AUDCLNT_BUFFERFLAGS_SILENT);
+    hr = _render->ReleaseBuffer((UINT32) _blockFrames, AUDCLNT_BUFFERFLAGS_SILENT);
     if (FAILED(hr)) return fail("IAudioRenderClient::ReleaseBuffer", hr);
     hr = _client->Start();
     if (FAILED(hr)) return fail("IAudioClient::Start", hr);
@@ -112,17 +111,14 @@ void WasapiExclusiveStream::close() {
     }
 }
 
-uint8_t *WasapiExclusiveStream::half(int) {
-    BYTE *data = nullptr;
-    _getBufferError = _render->GetBuffer((UINT32) _halfFrames, &data);
-    if (FAILED(_getBufferError) || !data) return _scratch.data();
-    return data;
+DWORD WasapiExclusiveStream::beginWrite(uint8_t *&data, double) {
+    HRESULT hr = _render->GetBuffer((UINT32) _blockFrames, &data);
+    if (FAILED(hr) || !data) return fail("IAudioRenderClient::GetBuffer", FAILED(hr) ? hr : E_POINTER);
+    return ERROR_SUCCESS;
 }
 
-DWORD WasapiExclusiveStream::submit(int) {
-    // AUDCLNT_E_DEVICE_INVALIDATED here means the device is gone.
-    if (FAILED(_getBufferError)) return fail("IAudioRenderClient::GetBuffer", _getBufferError);
-    HRESULT hr = _render->ReleaseBuffer((UINT32) _halfFrames, 0);
+DWORD WasapiExclusiveStream::endWrite() {
+    HRESULT hr = _render->ReleaseBuffer((UINT32) _blockFrames, 0);
     if (FAILED(hr)) return fail("IAudioRenderClient::ReleaseBuffer", hr);
     return ERROR_SUCCESS;
 }

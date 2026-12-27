@@ -22,7 +22,7 @@
 #include "KsRenderDeviceStream.h"
 
 /**
- * Standard kernel streaming: the halves are two packets written with
+ * Standard kernel streaming: two packets written with
  * IOCTL_KS_WRITE_STREAM, each signaling its own event once the driver is done
  * with it. For drivers without WaveRT, such as the USB Audio 1.0 class driver.
  */
@@ -34,15 +34,15 @@ public:
     ~KsStreamingStream() override;
 
     DWORD open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
-               size_t halfFrames) override;
+               size_t blockFrames) override;
     DWORD start() override;
     void close() override;
     const WAVEFORMATEXTENSIBLE &format() const override { return _format; }
-    size_t halfFrames() const override { return _halfFrames; }
-    uint8_t *half(int index) override { return _packets[index].data; }
-    HANDLE playedEvent(int index) const override { return _packets[index].overlapped.hEvent; }
-    DWORD submit(int index) override;
-    bool sharesOneEvent() const override { return false; }
+    size_t blockFrames() const override { return _blockFrames; }
+    size_t deviceBufferFrames() const override { return 2 * _blockFrames; }
+    HANDLE playedEvent() const override { return _packets[_next].overlapped.hEvent; }
+    DWORD beginWrite(uint8_t *&data, double eventTime) override;
+    DWORD endWrite() override;
     const wchar_t *name() const override { return L"KS streaming"; }
     const char *failedStep() const override { return _failedStep; }
 
@@ -53,7 +53,6 @@ private:
         KSSTREAM_HEADER header{};
         OVERLAPPED overlapped{};
         uint8_t *data = nullptr;
-        // The driver owns the packet until its write completes.
         bool pending = false;
     };
 
@@ -62,8 +61,9 @@ private:
     KSSTATE _state = KSSTATE_STOP;
     WAVEFORMATEXTENSIBLE _format{};
     Packet _packets[2];
-    size_t _halfFrames = 0;
-    size_t _halfBytes = 0;
+    int _next = 0;
+    size_t _blockFrames = 0;
+    size_t _blockBytes = 0;
     const char *_failedStep = "";
 };
 

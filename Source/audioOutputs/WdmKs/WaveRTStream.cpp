@@ -18,14 +18,15 @@
 
 #include "WaveRTStream.h"
 #include <cstring>
+#include "utils/accurateTime.h"
 
 DWORD WaveRTStream::open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
-                         size_t halfFrames) {
+                         size_t blockFrames) {
     _failedStep = nullptr;
     _format = format;
     _frameBytes = format.Format.nBlockAlign;
     if (DWORD error = _pin.create(filterPath, pinId, format)) return error;
-    if (DWORD error = _pin.allocateBuffer((ULONG) (2 * halfFrames * _frameBytes))) {
+    if (DWORD error = _pin.allocateBuffer((ULONG) (2 * blockFrames * _frameBytes))) {
         _pin.close();
         return error;
     }
@@ -36,17 +37,33 @@ DWORD WaveRTStream::open(const std::wstring &filterPath, ULONG pinId, const WAVE
         _failedStep = "KSPROPERTY_RTAUDIO_BUFFER_WITH_NOTIFICATION (odd buffer size)";
         return ERROR_INVALID_DATA;
     }
-    _halfFrames = frames / 2;
+    _blockFrames = frames / 2;
     return ERROR_SUCCESS;
 }
 
 DWORD WaveRTStream::start() {
-    memset(_pin.buffer(), 0, 2 * _halfFrames * _frameBytes);
+    memset(_pin.buffer(), 0, 2 * _blockFrames * _frameBytes);
     if (_pin.needsMemoryBarrier()) MemoryBarrier();
-    return _pin.run();
+    DWORD error = _pin.run();
+    _next = 0;
+    _lastEventTime = accurateTime();
+    return error;
 }
 
-DWORD WaveRTStream::submit(int) {
+DWORD WaveRTStream::beginWrite(uint8_t *&data, double eventTime) {
+    const double interval = eventTime - _lastEventTime;
+    _lastEventTime = eventTime;
+    // The two halves share one event. A long gap can hide a missed notification.
+    if (interval * _format.Format.nSamplesPerSec > deviceBufferFrames()) {
+        _failedStep = "WaveRT notification synchronization";
+        return ERROR_TIMEOUT;
+    }
+    data = _pin.buffer() + _next * _blockFrames * _frameBytes;
+    return ERROR_SUCCESS;
+}
+
+DWORD WaveRTStream::endWrite() {
+    _next ^= 1;
     // The device reads the buffer in place.
     if (_pin.needsMemoryBarrier()) MemoryBarrier();
     return ERROR_SUCCESS;

@@ -196,13 +196,9 @@ namespace {
         }
         if (!stream) return 1;
 
-        const size_t half = stream->halfFrames();
+        const size_t half = stream->blockFrames();
         wprintf(L"Halves of %zu frames (%.2f ms)\n", half, 1000.0 * half / sampleRate);
         SineWriter sine(format, 440, 0.1);
-        auto fill = [&](int index) {
-            for (size_t i = 0; i < half; i++) sine.writeFrame(stream->half(index) + i * frameBytes);
-        };
-        // Starts with both halves silent; the events fill them.
         if (DWORD error = stream->start()) {
             wprintf(L"Start: %hs failed (%lu)\n", stream->failedStep(), error);
             return 1;
@@ -212,10 +208,10 @@ namespace {
         QueryPerformanceFrequency(&frequency);
         QueryPerformanceCounter(&start);
         last = start;
-        int next = 0, events = 0, timeouts = 0;
+        int events = 0, timeouts = 0;
         double minInterval = 1e9, maxInterval = 0;
         while (true) {
-            if (WaitForSingleObject(stream->playedEvent(next), 200) != WAIT_OBJECT_0) {
+            if (WaitForSingleObject(stream->playedEvent(), 200) != WAIT_OBJECT_0) {
                 timeouts++;
             } else {
                 QueryPerformanceCounter(&now);
@@ -225,12 +221,16 @@ namespace {
                     minInterval = std::min(minInterval, interval);
                     maxInterval = std::max(maxInterval, interval);
                 }
-                fill(next);
-                if (DWORD error = stream->submit(next)) {
-                    wprintf(L"Submit: %hs failed (%lu)\n", stream->failedStep(), error);
+                uint8_t *data = nullptr;
+                if (DWORD error = stream->beginWrite(data, (double) now.QuadPart / frequency.QuadPart)) {
+                    wprintf(L"Begin write: %hs failed (%lu)\n", stream->failedStep(), error);
                     break;
                 }
-                next ^= 1;
+                for (size_t i = 0; i < half; i++) sine.writeFrame(data + i * frameBytes);
+                if (DWORD error = stream->endWrite()) {
+                    wprintf(L"End write: %hs failed (%lu)\n", stream->failedStep(), error);
+                    break;
+                }
             }
             QueryPerformanceCounter(&now);
             if (now.QuadPart - start.QuadPart > seconds * frequency.QuadPart) break;
