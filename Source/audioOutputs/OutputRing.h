@@ -20,7 +20,6 @@
 #define TRGKASIO_OUTPUTRING_H
 
 #include <cstdint>
-#include <deque>
 #include <mutex>
 #include <optional>
 #include <vector>
@@ -30,19 +29,18 @@
 /**
  * The ring buffer between the poll thread, which pushes the host's blocks,
  * and an output's device thread, which takes frames as the device needs
- * them. Also keeps the fill and latency statistics for the tray tooltip and the logs.
+ * them.
  * Thread-safe.
  */
 class OutputRing {
 public:
-    OutputRing(int channelCount, int sampleRate, size_t blockSize, size_t capacity);
+    OutputRing(int channelCount, size_t capacity);
 
     /**
-     * Appends one block of blockSize frames per channel. Every channel must have the same length.
-     * @param hostTime the host's timestamp for its first frame, in accurateTime() seconds
+     * Appends one block. Every channel must have the same length.
      * @return false if the ring would overflow, in which case nothing is pushed
      */
-    bool push(const std::vector<std::vector<int32_t>> &buffer, double hostTime);
+    bool push(const std::vector<std::vector<int32_t>> &buffer);
 
     /** Where taken frames go: interleaved samples of sampleBytes (2 or 4) each. */
     struct Destination {
@@ -50,30 +48,16 @@ public:
         size_t frames;
     };
 
-    /**
-     * Records the fill and latency statistics for a device buffer event, then
-     * takes destination.frames frames if the ring holds enough of them (or
-     * none at all).
-     * @param endpointQueued frames the device holds that play before the first frame taken, if known
-     * @param positionTime when endpointQueued was measured, in accurateTime() seconds
-     * @return whether the frames were taken
-     */
-    bool take(const Destination &destination, int sampleBytes,
-              std::optional<double> endpointQueued, double positionTime);
+    /** Takes all requested frames or leaves the ring untouched. */
+    bool take(const Destination &destination, int sampleBytes);
 
     struct BufferedBeforeLoad {
         size_t min;
         double mean;
-        // Frames from the host's timestamp for a frame to the device playing
-        // it, taken for the next frame at each buffer event that took frames.
-        // The mean smooths out when the host's callbacks ran. Excludes the
-        // hardware's own latency. Only when the output measures endpointQueued.
-        std::optional<double> latencyMean;
-        std::optional<double> latencyMax;
     };
 
     /**
-     * Ring buffer fill and latency seen right before each take() since the
+     * Ring buffer fill seen right before each take() since the
      * previous call. Returns std::nullopt if take() was not called.
      */
     std::optional<BufferedBeforeLoad> takeBufferedBeforeLoad();
@@ -85,25 +69,12 @@ public:
 
 private:
     const int _channelCount;
-    const int _sampleRate;
-    const size_t _blockSize;
-
     std::mutex _mutex;
     // Everything below is guarded by _mutex.
     std::vector<RingBuffer<int32_t>> _ringBufferList;
     size_t _bufferedBeforeLoadMin = SIZE_MAX;
     uint64_t _bufferedBeforeLoadSum = 0;
     size_t _bufferedBeforeLoadCount = 0;
-    double _latencySum = 0;
-    double _latencyMax = 0;
-    size_t _latencyCount = 0;
-    struct PushedBlock {
-        int64_t start;    // index among the frames pushed so far
-        double hostTime;  // host timestamp of its first frame
-    };
-    // Blocks still in the ring buffer, oldest first.
-    std::deque<PushedBlock> _pushedBlocks;
-    int64_t _framesPushed = 0;
     std::vector<int32_t> _takeBuffer;
 };
 

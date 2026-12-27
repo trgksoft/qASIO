@@ -66,8 +66,7 @@ WASAPIOutputEvent::WASAPIOutputEvent(const std::shared_ptr<IMMDevice> &pDevice,
 
   size_t ringBufferSize =
       (_inputBufferSize + _outputBufferSize) * ringBufferSizeMultiplier;
-  _ring = std::make_unique<OutputRing>(_channelNum, sampleRate,
-                                       _inputBufferSize, ringBufferSize);
+  _ring = std::make_unique<OutputRing>(_channelNum, ringBufferSize);
 
   if (muted) {
     _mute = std::make_unique<VolumeRAII>(pDevice);
@@ -114,7 +113,7 @@ void WASAPIOutputEvent::stop() {
 }
 
 void WASAPIOutputEvent::pushSamples(
-    const std::vector<std::vector<int32_t>> &buffer, double hostTime) {
+    const std::vector<std::vector<int32_t>> &buffer, double /*hostTime*/) {
   ZoneScoped;
 
   assert(buffer.size() == _channelNum);
@@ -146,7 +145,7 @@ void WASAPIOutputEvent::pushSamples(
   bool write_overflow = false;
   {
     ZoneScopedN("Buffer copying");
-    write_overflow = !_ring->push(buffer, hostTime);
+    write_overflow = !_ring->push(buffer);
   }
 
   // Logging may take long, so do this outside of the _mutex
@@ -198,7 +197,7 @@ HRESULT WASAPIOutputEvent::LoadData(
     ZoneScopedN("Buffer copying");
 
     OutputRing::Destination destination{pData, writeBufferSize};
-    if (_ring->take(destination, (int)sampleSize, std::nullopt, 0)) {
+    if (_ring->take(destination, (int)sampleSize)) {
       _playedSampleCount += writeBufferSize;
     } else {
       memset(pData, 0, sampleSize * _channelNum * writeBufferSize);
