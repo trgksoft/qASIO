@@ -53,6 +53,7 @@ set(SETTINGS_SOURCES
         Source/devices/AudioDevices.cpp
 
         Source/logging/BackgroundLogSink.cpp
+        Source/logging/EventPerSecondCounter.cpp
         Source/logging/logger.cpp
 
         Source/pref/UserPref.cpp
@@ -69,6 +70,7 @@ set(SETTINGS_SOURCES
         Source/ui/settings/SoundPage.cpp
         Source/ui/settings/UserPrefGUI.cpp
 
+        Source/utils/accurateTime.cpp
         Source/utils/homeDirFilePath.cpp
         Source/utils/utf8convert.cpp
         Source/utils/w32StringGetter.cpp
@@ -81,7 +83,6 @@ add_library(qASIOCore STATIC
 
         Source/devices/VolumeRAII.cpp
 
-        Source/utils/accurateTime.cpp
         Source/utils/hexdump.cpp
 
         Source/res/ResourceLoad.cpp

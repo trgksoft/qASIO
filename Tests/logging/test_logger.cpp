@@ -22,7 +22,31 @@
 #include <map>
 #include <sstream>
 #include "logging/logger.h"
+#include "logging/EventPerSecondCounter.h"
 
+#include <spdlog/sinks/ostream_sink.h>
+
+TEST_CASE("Tick interval percentiles count from the longest interval", "[logger]") {
+    std::ostringstream messages;
+    spdlog::logger log("test", std::make_shared<spdlog::sinks::ostream_sink_mt>(messages));
+    log.set_level(spdlog::level::debug);
+    log.set_pattern("%v");
+    EventPerSecondCounter counter(L"test", 5.0, 0.0);
+    double now = 0;
+    auto ticks = [&](int count, double interval) {
+        for (int i = 0; i < count; ++i) counter.tick(now += interval, log);
+    };
+
+    ticks(4950, 0.001333);
+    ticks(45, 0.00218);
+    ticks(5, 0.150);
+    CHECK(messages.str().find("test avg 1.5ms, p99 1.3ms, p99.9 2.2ms") != std::string::npos);
+
+    messages.str("");
+    ticks(4994, 0.0018);
+    ticks(6, 0.101);
+    CHECK(messages.str().find("test avg 1.9ms, p99 1.8ms, p99.9 >100.0ms") != std::string::npos);
+}
 namespace {
     /** A temporary folder of files, given and compared as name to content. */
     struct LogFolder {

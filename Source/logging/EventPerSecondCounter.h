@@ -23,65 +23,34 @@
 #ifndef TRGKASIO_EVENTPERSECONDCOUNTER_H
 #define TRGKASIO_EVENTPERSECONDCOUNTER_H
 
-#include "utils/accurateTime.h"
-#include <algorithm>
-#include <functional>
-#include <utility>
-#include <vector>
+#include <array>
 #include <string>
-#include "logger.h"
+#include "utils/accurateTime.h"
+
+namespace spdlog { class logger; }
 
 class EventPerSecondCounter {
 public:
-    const int logMinimumCount = 5000;
+    EventPerSecondCounter(std::wstring label, double logInterval = 5.0, double start = accurateTime());
 
-    EventPerSecondCounter(std::wstring label, double logInterval = 5.0) : _label(std::move(label)),
-                                                                          _logInterval(logInterval) {
-        _lastTickTime = _tickStart = accurateTime();
-    }
-
-    ~EventPerSecondCounter() = default;
-
-    void tick() {
-        double now = accurateTime();
-        _tickDurations.push_back(now - _lastTickTime);
-        _lastTickTime = now;
-
-        if (_tickDurations.size() >= logMinimumCount && now - _tickStart >= _logInterval) {
-            double avgTickDuration = (now - _tickStart) / _tickDurations.size();
-
-            auto last1PercentDuration = largestFraction(0.01);
-            auto last01PercentDuration = largestFraction(0.001);
-
-            mainlog->debug(L"{} avg {:.1f}PS, low 1p {:.1f}PS 0.1p {:.1f}PS", _label, 1 / avgTickDuration,
-                          1 / last1PercentDuration, 1 / last01PercentDuration);
-
-            _tickStart = now;
-            _tickDurations.clear();
-        }
-    }
+    void tick();
+    void tick(double now, spdlog::logger &log);
 
 private:
-    /**
-     * Duration at the boundary of the longest `fraction` of ticks, interpolated
-     * between neighboring ranks. Reorders _tickDurations.
-     */
-    double largestFraction(double fraction) {
-        double rank = _tickDurations.size() * fraction;
-        auto k = std::min(size_t(rank), _tickDurations.size() - 1);
-        double frac = rank - double(k);
-        auto kth = _tickDurations.begin() + k;
-        std::nth_element(_tickDurations.begin(), kth, _tickDurations.end(), std::greater{});
-        if (kth + 1 == _tickDurations.end()) return *kth;
-        // Elements after kth are no larger, so the next rank is their maximum.
-        double next = *std::max_element(kth + 1, _tickDurations.end());
-        return *kth * (1 - frac) + next * frac;
-    }
+    struct Percentile {
+        double ms;
+        bool overflow;
+    };
+    Percentile computeLargestFraction(double fraction) const;
 
+    static constexpr unsigned logMinimumCount = 5000;
     std::wstring _label;
-    std::vector<double> _tickDurations;
     double _tickStart, _lastTickTime;
     double _logInterval;
+    // Nearest tenth of a millisecond, from 0.0 to 100.0 inclusive.
+    std::array<unsigned, 1001> _buckets{};
+    unsigned _overflow = 0;
+    unsigned _count = 0;
 };
 
 #endif //TRGKASIO_EVENTPERSECONDCOUNTER_H
