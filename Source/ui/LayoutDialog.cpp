@@ -96,7 +96,7 @@ std::wstring LayoutDialog::str(UINT stringID) const {
 }
 
 void LayoutDialog::showError(const std::wstring &message) {
-    MessageBoxW(_hWnd, message.c_str(), L"trgkASIO", MB_OK | MB_ICONWARNING);
+    MessageBoxW(_hWnd, message.c_str(), L"qASIO", MB_OK | MB_ICONWARNING);
 }
 
 INT_PTR CALLBACK LayoutDialog::dialogProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {

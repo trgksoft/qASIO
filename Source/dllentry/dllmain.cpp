@@ -17,10 +17,10 @@
 //
 
 #include "COMBaseClasses.h"
-#include "asio/TrgkASIO.h"
+#include "asio/qASIO.h"
 
 static CFactoryTemplate s_Templates[1] = {
-        {L"TrgkASIO", &CLSID_TRGKASIO_DRIVER, TrgkASIO::CreateInstance}};
+        {L"qASIO", &CLSID_QASIO_DRIVER, QASIO::CreateInstance}};
 static int s_cTemplates = sizeof(s_Templates) / sizeof(s_Templates[0]);
 
 static void InitClasses(BOOL bLoading) {

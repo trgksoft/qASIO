@@ -110,7 +110,7 @@ void MessageWindow::openSettings() {
 
 /////////////////
 
-static const TCHAR *szWndClassName = TEXT("TrgkASIOMessageWindow");
+static const TCHAR *szWndClassName = TEXT("qASIOMessageWindow");
 
 bool MessageWindowImpl::RegisterWindowClass(HINSTANCE hInstDLL, HICON hIcon) {
     static std::recursive_mutex _staticMutex;
@@ -133,7 +133,7 @@ bool MessageWindowImpl::RegisterWindowClass(HINSTANCE hInstDLL, HICON hIcon) {
         wc.lpszClassName = szWndClassName;
 
         if (!RegisterClass(&wc)) {
-            mainlog->error("Cannot register TrgkASIOMessageWindow class");
+            mainlog->error("Cannot register qASIOMessageWindow class");
         } else {
         }
         initialized = true;
@@ -147,7 +147,7 @@ MessageWindowImpl::MessageWindowImpl() {
     HICON hIcon = LoadIcon(g_hInstDLL, MAKEINTRESOURCE(IDI_MAINICON));
 
     if (!RegisterWindowClass(hInstDLL, hIcon)) {
-        throw AppException("Cannot register trgkASIO Message window");
+        throw AppException("Cannot register qASIO Message window");
     }
 
     // Create main thread
@@ -168,7 +168,7 @@ MessageWindowImpl::MessageWindowImpl() {
         }
     }
     if (!_hWnd) {
-        throw AppException("Cannot create trgkASIO Message window");
+        throw AppException("Cannot create qASIO Message window");
     }
 }
 
@@ -188,7 +188,7 @@ void MessageWindowImpl::threadProc(HINSTANCE hInstDLL, HICON hIcon, MessageWindo
 
     HWND hWnd = CreateWindow(
             szWndClassName,
-            TEXT("trgkASIO Message Handler Window"),
+            TEXT("qASIO Message Handler Window"),
             0,
             0, 0, 0, 0,
             HWND_MESSAGE,
@@ -199,13 +199,13 @@ void MessageWindowImpl::threadProc(HINSTANCE hInstDLL, HICON hIcon, MessageWindo
 
     if (!hWnd) {
         mainlog->error("Cannot create message handler window");
-        p->_threadException = std::make_exception_ptr(AppException("Cannot create trgkASIO Message window"));
+        p->_threadException = std::make_exception_ptr(AppException("Cannot create qASIO Message window"));
         return;
     }
     SetWindowLongPtr(hWnd, 0, reinterpret_cast<LONG_PTR>(p));
     p->_hWnd = hWnd;
 
-    createTrayIcon(hWnd, hIcon, TEXT("trgkASIO"));
+    createTrayIcon(hWnd, hIcon, TEXT("qASIO"));
 
     MSG msg;
     BOOL bret;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(trgkASIO)
+project(qASIO)
 
 set(CMAKE_CXX_STANDARD 17)
 
@@ -48,7 +48,7 @@ set(SPDLOG_WCHAR_SUPPORT ON CACHE BOOL "" FORCE)
 set(SPDLOG_WCHAR_FILENAMES ON CACHE BOOL "" FORCE)
 add_subdirectory(Source/lib/spdlog EXCLUDE_FROM_ALL)
 
-# The standalone configurator compiles the same sources with TRGKASIO_PREFGUI_MAIN.
+# The standalone configurator compiles the same sources with QASIO_PREFGUI_MAIN.
 set(SETTINGS_SOURCES
         Source/devices/AudioDevices.cpp
 
@@ -75,7 +75,7 @@ set(SETTINGS_SOURCES
 )
 
 # Driver code without the DLL entry points, shared by the DLL and the tests.
-add_library(trgkASIOCore STATIC
+add_library(qASIOCore STATIC
         ${SETTINGS_SOURCES}
         Source/lib/r8brain_free_src/r8bbase.cpp
 
@@ -100,8 +100,8 @@ add_library(trgkASIOCore STATIC
         Source/ui/tray/MessageWindow.cpp
         Source/ui/tray/TrayHandler.cpp
 
-        Source/asio/TrgkASIO.cpp
-        Source/asio/TrgkASIOImpl.cpp
+        Source/asio/qASIO.cpp
+        Source/asio/qASIOImpl.cpp
 
         Source/audioInputs/wasapiOutputLoopback/WASAPIOutputLoopbackSource.cpp
         Source/audioInputs/wasapiOutputLoopback/OutputRedirect.cpp
@@ -120,29 +120,29 @@ add_library(trgkASIOCore STATIC
 
         Source/audioOutputs/Direct/DirectOutput.cpp)
 
-target_compile_definitions(trgkASIOCore PUBLIC UNICODE _UNICODE)
-target_include_directories(trgkASIOCore PUBLIC
+target_compile_definitions(qASIOCore PUBLIC UNICODE _UNICODE)
+target_include_directories(qASIOCore PUBLIC
         Source
         Source/lib/ASIOSDK/common
         Source/lib/tracy/public
         )
-target_link_libraries(trgkASIOCore PUBLIC spdlog::spdlog_header_only Avrt.lib winmm.lib comctl32.lib uxtheme.lib imm32.lib ksuser.lib)
+target_link_libraries(qASIOCore PUBLIC spdlog::spdlog_header_only Avrt.lib winmm.lib comctl32.lib uxtheme.lib imm32.lib ksuser.lib)
 if (TRACY_ENABLE)
-    target_link_libraries(trgkASIOCore PUBLIC Tracy::TracyClient)
+    target_link_libraries(qASIOCore PUBLIC Tracy::TracyClient)
 endif ()
 
 # Main driver
-add_library(trgkASIO SHARED
+add_library(qASIO SHARED
         Source/dllentry/dllmain.cpp
         Source/dllentry/register.cpp
         Source/dllentry/COMBaseClasses.cpp
 
         Source/res/resource.rc
-        Source/TrgkASIO.def)
-target_link_libraries(trgkASIO PRIVATE trgkASIOCore)
+        Source/qASIO.def)
+target_link_libraries(qASIO PRIVATE qASIOCore)
 
 add_custom_target(BuildAll)
-add_dependencies(BuildAll trgkASIO)
+add_dependencies(BuildAll qASIO)
 
 # Unit testing
 add_executable(test_main
@@ -167,7 +167,7 @@ add_executable(test_main
         Tests/test_main.cpp
         )
 target_include_directories(test_main PRIVATE Tests)
-target_link_libraries(test_main PRIVATE trgkASIOCore)
+target_link_libraries(test_main PRIVATE qASIOCore)
 
 # Drives the real settings window, with the settings file in a temporary folder.
 add_executable(test_prefgui
@@ -179,7 +179,7 @@ add_executable(test_prefgui
         Source/res/resource.rc
         )
 target_include_directories(test_prefgui PRIVATE Tests)
-target_link_libraries(test_prefgui PRIVATE trgkASIOCore)
+target_link_libraries(test_prefgui PRIVATE qASIOCore)
 
 # gui testing
 if (CMAKE_SIZEOF_VOID_P EQUAL 4)
@@ -192,7 +192,7 @@ if (CMAKE_SIZEOF_VOID_P EQUAL 4)
     target_compile_definitions(Configurator PUBLIC
             UNICODE
             _UNICODE
-            TRGKASIO_PREFGUI_MAIN
+            QASIO_PREFGUI_MAIN
             )
     add_dependencies(BuildAll Configurator)
 endif ()
@@ -200,9 +200,9 @@ endif ()
 if (CMAKE_SIZEOF_VOID_P EQUAL 8)
     # 64-bit mode
     message("x64 target")
-    set_target_properties(trgkASIO
+    set_target_properties(qASIO
             PROPERTIES
-            OUTPUT_NAME "trgkASIO64"
+            OUTPUT_NAME "qASIO64"
             RUNTIME_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/x64"
     )
 endif ()

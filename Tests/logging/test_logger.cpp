@@ -49,7 +49,7 @@ namespace {
         }
 
         std::filesystem::path path = std::filesystem::temp_directory_path() /
-                                     ("trgkASIO_log_test_" + std::to_string(GetCurrentProcessId()));
+                                     ("qASIO_log_test_" + std::to_string(GetCurrentProcessId()));
     };
 
     using Files = LogFolder::Files;

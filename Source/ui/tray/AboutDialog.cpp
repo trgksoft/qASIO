@@ -44,7 +44,7 @@ namespace {
 }
 
 void AboutDialog::build() {
-    SetWindowTextW(hWnd(), L"About trgkASIO");
+    SetWindowTextW(hWnd(), L"About qASIO");
     auto row = layout().row(DialogLayout::kRoot, {});
     DialogLayout::Options column;
     column.width = 240;
@@ -57,7 +57,7 @@ void AboutDialog::build() {
         layout().control(info, logo.id, WC_STATICW, style | SS_CENTERIMAGE, size);
     };
     addLogo(kProductLogo);
-    auto version = layout().note(info, L"trgkASIO " SPRODUCT_VERSION, {}, IDC_VERSION_TEXT);
+    auto version = layout().note(info, L"qASIO " SPRODUCT_VERSION, {}, IDC_VERSION_TEXT);
     auto credits = layout().note(info, L"Copyright (c) 2023 Park Hyunwoo\n"
                                        L"Copyright (c) 2017 Lev Minkovsky\n"
                                        L"This program follows GPL 3.0 License", {});

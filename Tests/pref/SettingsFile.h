@@ -37,20 +37,20 @@ namespace preftest {
         ~SettingsFile() {
             setHomeDirForTest(L"");
             std::error_code ignored;
-            std::filesystem::remove(_home / "trgkASIO.json", ignored);
+            std::filesystem::remove(_home / "qasio.json", ignored);
             std::filesystem::remove(_home, ignored);
         }
 
         void write(const std::string &json) const {
-            std::ofstream(_home / "trgkASIO.json", std::ios::binary) << json;
+            std::ofstream(_home / "qasio.json", std::ios::binary) << json;
         }
 
         nlohmann::json read() const {
-            return nlohmann::json::parse(std::ifstream(_home / "trgkASIO.json"));
+            return nlohmann::json::parse(std::ifstream(_home / "qasio.json"));
         }
 
     private:
         std::filesystem::path _home = std::filesystem::temp_directory_path() /
-                                      ("trgkASIO_pref_" + std::to_string(GetCurrentProcessId()));
+                                      ("qASIO_pref_" + std::to_string(GetCurrentProcessId()));
     };
 }

@@ -34,6 +34,13 @@
 #include <windowsx.h>
 
 namespace {
+    bool onlyLegacySettingsExist() {
+        if (GetFileAttributesW(homeDirFilePath(kSettingsFile).c_str()) != INVALID_FILE_ATTRIBUTES ||
+            GetLastError() != ERROR_FILE_NOT_FOUND) return false;
+        auto legacy = GetFileAttributesW(homeDirFilePath(L"trgkASIO.json").c_str());
+        return legacy != INVALID_FILE_ATTRIBUTES && !(legacy & FILE_ATTRIBUTE_DIRECTORY);
+    }
+
     class UserPrefDialog : public LayoutDialog {
     public:
         UserPrefDialog(HINSTANCE hInstance, HWND hWndOwner, const std::shared_ptr<UserPref> &pref)
@@ -43,6 +50,18 @@ namespace {
     protected:
         void build() override {
             SetWindowTextW(hWnd(), str(IDS_PREFERENCE_TITLE).c_str());
+
+            if (onlyLegacySettingsExist()) {
+                auto row = layout().row(DialogLayout::kRoot, {});
+                DialogLayout::Options icon, text;
+                icon.width = icon.height = 20;
+                text.fill = true;
+                auto info = layout().control(row, -1, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
+                auto size = layout().scale(icon.width);
+                auto image = LoadImageW(nullptr, IDI_INFORMATION, IMAGE_ICON, size, size, LR_SHARED);
+                SendMessage(info, STM_SETICON, (WPARAM) image, 0);
+                layout().note(row, str(IDS_SETTINGS_FILE_NOTE), text, IDC_SETTINGS_FILE_NOTE);
+            }
 
             auto languageRow = layout().row(DialogLayout::kRoot, {});
             layout().label(languageRow, str(IDS_LANGUAGE), {});
@@ -143,7 +162,7 @@ namespace {
             } catch (const std::exception &e) {
                 mainlog->error("Cannot save settings: {}", e.what());
                 showError(fmt::format(fmt::runtime(str(IDS_ERROR_SAVE_SETTINGS)),
-                                      homeDirFilePath(L"trgkASIO.json")));
+                                      homeDirFilePath(kSettingsFile)));
                 return;
             }
             setUiLanguage(pref->language);
@@ -169,8 +188,8 @@ HWND createUserPrefEditDialog(HINSTANCE hInstance, HWND hwndParent) {
         pref = loadUserPref();
     } catch (AppException &e) {
         auto message = fmt::format(fmt::runtime(getResourceString(hInstance, IDS_ERROR_READ_SETTINGS)),
-                                   homeDirFilePath(TEXT("trgkASIO.json")), utf8_to_wstring(e.what()));
-        MessageBox(hwndParent, message.c_str(), TEXT("trgkASIO"), MB_OK | MB_ICONERROR);
+                                   homeDirFilePath(kSettingsFile), utf8_to_wstring(e.what()));
+        MessageBox(hwndParent, message.c_str(), TEXT("qASIO"), MB_OK | MB_ICONERROR);
         return nullptr;
     }
     setUiLanguage(pref->language);
@@ -179,7 +198,7 @@ HWND createUserPrefEditDialog(HINSTANCE hInstance, HWND hwndParent) {
                                         hwndParent);
 }
 
-#ifdef TRGKASIO_PREFGUI_MAIN
+#ifdef QASIO_PREFGUI_MAIN
 
 #include <objbase.h>
 

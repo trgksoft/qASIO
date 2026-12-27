@@ -17,11 +17,11 @@
 //
 
 #include "catch.hpp"
-#include "asio/TrgkASIO.h"
+#include "asio/qASIO.h"
 
 TEST_CASE("Clock source queries respect the caller's array size", "[clocks]") {
     HRESULT hr = S_OK;
-    TrgkASIO driver(nullptr, &hr);
+    QASIO driver(nullptr, &hr);
     ASIOClockSource clock{};
     clock.index = -1;
 

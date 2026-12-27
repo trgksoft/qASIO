@@ -30,7 +30,7 @@ TARGETS = [
     ("Source/res/resource.rc", r"PRODUCTVERSION\s+(?P<v>\S+)", 1),
     ("Source/res/resource.rc", r'VALUE "FileVersion", "(?P<v>[^"]+)"', 1),
     ("Source/res/resource.rc", r'VALUE "ProductVersion", "(?P<v>[^"]+)"', 1),
-    ("InnoSetup/trgkASIO.iss", r'#define MyAppVersion "(?P<v>[^"]+)"', 1),
+    ("InnoSetup/qASIO.iss", r'#define MyAppVersion "(?P<v>[^"]+)"', 1),
 ]
 
 # resource.rc isn't UTF-8.

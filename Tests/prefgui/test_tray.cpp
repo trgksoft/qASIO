@@ -34,7 +34,7 @@ struct TrayWindow {
         // Another process, such as a running game, can have the same window.
         DWORD processId = 0;
         do {
-            hMessageWindow = FindWindowEx(HWND_MESSAGE, hMessageWindow, TEXT("TrgkASIOMessageWindow"), nullptr);
+            hMessageWindow = FindWindowEx(HWND_MESSAGE, hMessageWindow, TEXT("qASIOMessageWindow"), nullptr);
             REQUIRE(hMessageWindow);
             GetWindowThreadProcessId(hMessageWindow, &processId);
         } while (processId != GetCurrentProcessId());
@@ -74,7 +74,7 @@ TEST_CASE("Opening the settings again keeps the one window", "[prefgui]") {
     auto windowCount = [&] {
         int count = 0;
         EnumThreadWindows(GetWindowThreadProcessId(window.hWnd, nullptr), [](HWND hWnd, LPARAM lParam) -> BOOL {
-            if (getWndText(hWnd) == L"trgkASIO Preferences") ++*reinterpret_cast<int *>(lParam);
+            if (getWndText(hWnd) == L"qASIO Preferences") ++*reinterpret_cast<int *>(lParam);
             return TRUE;
         }, (LPARAM) &count);
         return count;
@@ -119,8 +119,8 @@ TEST_CASE("The registered hotkey can be entered again instead of resetting", "[p
 
 TEST_CASE("About opens from the tray with logos, version and license", "[prefgui]") {
     TrayWindow window(MENU_ABOUT);
-    REQUIRE(getWndText(window.hWnd) == L"About trgkASIO");
-    REQUIRE(getWndText(findControl(window.hWnd, IDC_VERSION_TEXT)).find(L"trgkASIO ") == 0);
+    REQUIRE(getWndText(window.hWnd) == L"About qASIO");
+    REQUIRE(getWndText(findControl(window.hWnd, IDC_VERSION_TEXT)).find(L"qASIO ") == 0);
     auto license = findControl(window.hWnd, IDC_LICENSE_TEXT);
     REQUIRE(GetWindowLong(license, GWL_STYLE) & ES_READONLY);
     REQUIRE(getWndText(license).find(L"GNU GENERAL PUBLIC LICENSE") != std::wstring::npos);

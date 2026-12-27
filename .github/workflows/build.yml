@@ -53,14 +53,14 @@ jobs:
             choco install innosetup --yes --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          & $iscc InnoSetup\trgkASIO.iss
+          & $iscc InnoSetup\qASIO.iss
 
       - name: Upload installer
         if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
-          name: trgkASIO-installer
-          path: InnoSetup/output/Setup_trgkASIO.exe
+          name: qASIO-installer
+          path: InnoSetup/output/Setup_qASIO.exe
           if-no-files-found: error
 
   prerelease:
@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: trgkASIO-installer
+          name: qASIO-installer
 
       - name: Publish installer as a prerelease
         env:
@@ -84,6 +84,6 @@ jobs:
             echo "Release $tag already exists. Leaving it unchanged."
             exit 0
           fi
-          gh release create "$tag" Setup_trgkASIO.exe \
-            --target "$GITHUB_SHA" --title "trgkASIO ${GITHUB_SHA:0:12}" \
+          gh release create "$tag" Setup_qASIO.exe \
+            --target "$GITHUB_SHA" --title "qASIO ${GITHUB_SHA:0:12}" \
             --prerelease --latest=false --generate-notes

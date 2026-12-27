@@ -1,19 +1,19 @@
 // Copyright (C) 2023 Hyunwoo Park
 //
-// This file is part of trgkASIO.
+// This file is part of qASIO.
 //
-// trgkASIO is free software: you can redistribute it and/or modify
+// qASIO is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
-// trgkASIO is distributed in the hope that it will be useful,
+// qASIO is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with trgkASIO.  If not, see <http://www.gnu.org/licenses/>.
+// along with qASIO.  If not, see <http://www.gnu.org/licenses/>.
 //
 
 #pragma once
@@ -35,16 +35,16 @@ struct IAudioRenderClient;
 #include "asiosys.h"
 #include "iasiodrv.h"
 
-extern const CLSID CLSID_TRGKASIO_DRIVER;
-const char *const szDescription = "TrgkASIO";
+extern const CLSID CLSID_QASIO_DRIVER;
+const char *const szDescription = "qASIO";
 
-class TrgkASIOImpl;
+class QASIOImpl;
 
-class TrgkASIO : public IASIO, public CUnknown {
+class QASIO : public IASIO, public CUnknown {
 public:
-    TrgkASIO(LPUNKNOWN pUnk, HRESULT *phr);
+    QASIO(LPUNKNOWN pUnk, HRESULT *phr);
 
-    ~TrgkASIO();
+    ~QASIO();
 
     // CUnknown
     STDMETHODIMP QueryInterface(REFIID riid, void **ppv) override {
@@ -107,5 +107,5 @@ public:
     ASIOError outputReady() override;
 
 private:
-    std::unique_ptr<TrgkASIOImpl> _pImpl;
+    std::unique_ptr<QASIOImpl> _pImpl;
 };

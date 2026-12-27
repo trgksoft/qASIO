@@ -32,6 +32,7 @@
 #define IDB_OPEN_LOG_FOLDER                     40019
 #define IDC_LOOPBACK_VOLUME                     41000
 #define IDC_MUTE_ON_START                       41001
+#define IDC_SETTINGS_FILE_NOTE                  41002
 
 // Strings
 #define IDS_MENU                                40000
@@ -108,3 +109,4 @@
 #define IDS_ERROR_SAVE_SETTINGS                 40071
 #define IDS_NOTIFY_EXTRA_STOPPED_TITLE          40072
 #define IDS_NOTIFY_EXTRA_STOPPED                40073
+#define IDS_SETTINGS_FILE_NOTE                  40074

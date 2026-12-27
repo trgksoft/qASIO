@@ -28,7 +28,7 @@
 
 namespace prefgui {
     std::filesystem::path settingsPath() {
-        return homeDirFilePath(TEXT("trgkASIO.json"));
+        return homeDirFilePath(TEXT("qasio.json"));
     }
 
     void writeSettings(const std::string &json) {
@@ -175,7 +175,7 @@ namespace prefgui {
     }
 
     PrefWindow::PrefWindow(const std::string &settings) {
-        writeSettings(settings);
+        if (!settings.empty()) writeSettings(settings);
         _hOwner = CreateWindow(TEXT("STATIC"), nullptr, 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, g_hInstDLL, nullptr);
         SetWindowLongPtr(_hOwner, GWLP_USERDATA, (LONG_PTR) this);
         SetWindowLongPtr(_hOwner, GWLP_WNDPROC, (LONG_PTR) ownerProc);

@@ -58,7 +58,7 @@ int main(int argc, char *argv[]) {
     }).detach();
 
     auto home = std::filesystem::temp_directory_path() /
-                (L"trgkASIO_test_" + std::to_wstring(GetCurrentProcessId()));
+                (L"qASIO_test_" + std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(home);
     setHomeDirForTest(home.wstring());
 
@@ -71,7 +71,7 @@ int main(int argc, char *argv[]) {
     CoUninitialize();
 
     std::error_code ignored;
-    std::filesystem::remove(home / L"trgkASIO.json", ignored);
+    std::filesystem::remove(home / L"qasio.json", ignored);
     std::filesystem::remove(home, ignored);
     return result;
 }

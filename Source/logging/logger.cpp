@@ -27,7 +27,7 @@ std::unique_ptr<spdlog::logger> mainlog;
 static std::shared_ptr<BackgroundLogSink> backgroundSink;
 
 std::filesystem::path logFilePath() {
-    return localAppDataFilePath(TEXT("trgksoft\\trgkASIO\\trgkASIO.log"));
+    return localAppDataFilePath(TEXT("trgksoft\\qASIO\\qASIO.log"));
 }
 
 void rotateLogFiles(const std::filesystem::path &logFile, int oldLogCount) {

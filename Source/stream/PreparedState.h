@@ -31,7 +31,7 @@
 #include "asio.h"
 #include "audioOutputs/AudioOutput.h"
 #include "devices/AudioDevices.h"
-#include "asio/TrgkASIOImpl.h"
+#include "asio/qASIOImpl.h"
 #include "AsioHost.h"
 
 class RunningState;

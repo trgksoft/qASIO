@@ -1,19 +1,19 @@
 // Copyright (C) 2023 Hyunwoo Park
 //
-// This file is part of trgkASIO.
+// This file is part of qASIO.
 //
-// trgkASIO is free software: you can redistribute it and/or modify
+// qASIO is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
-// trgkASIO is distributed in the hope that it will be useful,
+// qASIO is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with trgkASIO.  If not, see <http://www.gnu.org/licenses/>.
+// along with qASIO.  If not, see <http://www.gnu.org/licenses/>.
 //
 
 #include <climits>
@@ -21,7 +21,7 @@
 #include <new>
 #include <Windows.h>
 #include <spdlog/spdlog.h>
-#include "TrgkASIOImpl.h"
+#include "qASIOImpl.h"
 #include "pref/UserPref.h"
 #include "res/resource.h"
 #include "lib/json.hpp"
@@ -38,24 +38,24 @@ using json = nlohmann::json;
 
 static const ASIOSampleType sampleType = ASIOSTInt32LSB;
 
-TrgkASIOImpl::TrgkASIOImpl(void *sysRef) {
+QASIOImpl::QASIOImpl(void *sysRef) {
     ZoneScoped;
 
     auto pref = loadUserPref();
     mainlog->set_level(pref->logLevel);
-    mainlog->info("Starting trgkASIOImpl...");
+    mainlog->info("Starting qASIOImpl...");
 
     if (pref->deviceIdList.empty()) throw AppException("No main output configured.");
     if (!_mainDevice.resolve(pref->deviceIdList)) {
-        throw AppException("Main output not found. Connect it or choose another in trgkASIO Configurator.");
+        throw AppException("Main output not found. Connect it or choose another in qASIO Configurator.");
     }
     _channelCount = pref->channelCount;
 }
 
-TrgkASIOImpl::~TrgkASIOImpl() {
+QASIOImpl::~QASIOImpl() {
     ZoneScoped;
 
-    mainlog->info("Stopping trgkASIO...");
+    mainlog->info("Stopping qASIO...");
     mainlog->flush();
 
     stop();
@@ -66,7 +66,7 @@ TrgkASIOImpl::~TrgkASIOImpl() {
 
 /////
 
-ASIOError TrgkASIOImpl::getChannels(long *numInputChannels, long *numOutputChannels) {
+ASIOError QASIOImpl::getChannels(long *numInputChannels, long *numOutputChannels) {
     ZoneScoped;
 
     if (numInputChannels) *numInputChannels = 0;
@@ -74,7 +74,7 @@ ASIOError TrgkASIOImpl::getChannels(long *numInputChannels, long *numOutputChann
     return ASE_OK;
 }
 
-ASIOError TrgkASIOImpl::getSampleRate(ASIOSampleRate *sampleRate) {
+ASIOError QASIOImpl::getSampleRate(ASIOSampleRate *sampleRate) {
     ZoneScoped;
 
     if (!sampleRate) return ASE_InvalidParameter;
@@ -82,7 +82,7 @@ ASIOError TrgkASIOImpl::getSampleRate(ASIOSampleRate *sampleRate) {
     return ASE_OK;
 }
 
-ASIOError TrgkASIOImpl::canSampleRate(ASIOSampleRate _sampleRate) {
+ASIOError QASIOImpl::canSampleRate(ASIOSampleRate _sampleRate) {
     ZoneScoped;
 
     // Only the main output decides the sample rate. Other outputs that don't support it
@@ -96,7 +96,7 @@ ASIOError TrgkASIOImpl::canSampleRate(ASIOSampleRate _sampleRate) {
     return ASE_OK;
 }
 
-ASIOError TrgkASIOImpl::setSampleRate(ASIOSampleRate sampleRate) {
+ASIOError QASIOImpl::setSampleRate(ASIOSampleRate sampleRate) {
     ZoneScoped;
 
     mainlog->debug("setSampleRate: {} ( {} )", sampleRate, hexdump(&sampleRate, sizeof(sampleRate)));
@@ -137,7 +137,7 @@ static const char *knownChannelNames[] =
                 "Side right",
         };
 
-ASIOError TrgkASIOImpl::getChannelInfo(ASIOChannelInfo *info) {
+ASIOError QASIOImpl::getChannelInfo(ASIOChannelInfo *info) {
     ZoneScoped;
 
     if (!info || info->isInput) return ASE_InvalidParameter;
@@ -155,7 +155,7 @@ ASIOError TrgkASIOImpl::getChannelInfo(ASIOChannelInfo *info) {
     return ASE_OK;
 }
 
-ASIOError TrgkASIOImpl::createBuffers(
+ASIOError QASIOImpl::createBuffers(
         ASIOBufferInfo *bufferInfos,
         long numChannels,
         long bufferSize,
@@ -192,14 +192,14 @@ ASIOError TrgkASIOImpl::createBuffers(
     return ASE_OK;
 }
 
-long TrgkASIOImpl::predictOutputLatency() const {
+long QASIOImpl::predictOutputLatency() const {
     // The main output writes each block into the half of its buffer that just
     // played as soon as the host signals outputReady, and it plays after the other half.
     mainlog->info("Predicted output latency {} frames", _bufferSize);
     return _bufferSize;
 }
 
-ASIOError TrgkASIOImpl::disposeBuffers() {
+ASIOError QASIOImpl::disposeBuffers() {
     ZoneScoped;
     stop();
 
@@ -213,14 +213,14 @@ ASIOError TrgkASIOImpl::disposeBuffers() {
 
 ////////////
 
-ASIOError TrgkASIOImpl::start() {
+ASIOError QASIOImpl::start() {
     ZoneScoped;
 
     if (!_preparedState) return ASE_NotPresent;
     return _preparedState->start() ? ASE_OK : ASE_HWMalfunction;
 }
 
-ASIOError TrgkASIOImpl::outputReady() {
+ASIOError QASIOImpl::outputReady() {
     ZoneScoped;
     std::lock_guard lock(_bufferLock);
     if (_preparedState) {
@@ -229,14 +229,14 @@ ASIOError TrgkASIOImpl::outputReady() {
     return ASE_OK;
 }
 
-bool TrgkASIOImpl::openSettings() {
+bool QASIOImpl::openSettings() {
     ZoneScoped;
     std::lock_guard lock(_bufferLock);
     return _preparedState && _preparedState->openSettings();
 }
 
 
-ASIOError TrgkASIOImpl::stop() {
+ASIOError QASIOImpl::stop() {
     ZoneScoped;
 
     if (_preparedState) {
@@ -250,14 +250,14 @@ ASIOError TrgkASIOImpl::stop() {
 // auxillary functions
 
 
-ASIOError TrgkASIOImpl::getSamplePosition(ASIOSamples *sPos, ASIOTimeStamp *tStamp) {
+ASIOError QASIOImpl::getSamplePosition(ASIOSamples *sPos, ASIOTimeStamp *tStamp) {
     if (!_preparedState)
         return ASE_NotPresent;
 
     return _preparedState->getSamplePosition(sPos, tStamp);
 }
 
-ASIOError TrgkASIOImpl::getLatencies(long *_inputLatency, long *_outputLatency) {
+ASIOError QASIOImpl::getLatencies(long *_inputLatency, long *_outputLatency) {
     if (!_preparedState)
         return ASE_NotPresent;
     if (_inputLatency)

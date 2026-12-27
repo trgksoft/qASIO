@@ -17,7 +17,7 @@
 //
 
 #include "lib/WinReg.hpp"
-#include "asio/TrgkASIO.h"
+#include "asio/qASIO.h"
 #include "utils/homeDirFilePath.h"
 #include "utils/AppException.h"
 #include <Windows.h>
@@ -38,11 +38,11 @@ const int ERRSREG_CHAR_TO_MULTIBYTE = DEV_ERR_SELFREG - 4;
 
 extern HINSTANCE g_hInstDLL;
 
-// Convert CLSID_TRGKASIO_DRIVER to tstring
+// Convert CLSID_QASIO_DRIVER to tstring
 static tstring GetCLSIDString() {
     tstring clsIdString;
     LPOLESTR oClsId = nullptr;
-    LONG rc = (LONG) StringFromCLSID(CLSID_TRGKASIO_DRIVER, &oClsId);
+    LONG rc = (LONG) StringFromCLSID(CLSID_QASIO_DRIVER, &oClsId);
     if (rc != S_OK) {
         throw AppException("StringFromCLSID failed!");
     }
@@ -71,7 +71,7 @@ HRESULT DllRegisterServer() {
         OutputDebugString(msg.c_str());
 
         RegKey key{HKEY_CLASSES_ROOT, keyRoot};
-        key.SetStringValue(TEXT("Description"), TEXT("trgkASIO"));
+        key.SetStringValue(TEXT("Description"), TEXT("qASIO"));
     }
 
     {
@@ -85,13 +85,13 @@ HRESULT DllRegisterServer() {
     }
 
     {
-        auto keyRoot = TEXT("SOFTWARE\\ASIO\\trgkASIO");
+        auto keyRoot = TEXT("SOFTWARE\\ASIO\\qASIO");
         auto msg = fmt::format(TEXT("Touching HKLM\\{}"), keyRoot);
         OutputDebugString(msg.c_str());
 
         RegKey key{HKEY_LOCAL_MACHINE, keyRoot};
         key.SetStringValue(TEXT("CLSID"), clsIdString);
-        key.SetStringValue(TEXT("Description"), TEXT("trgkASIO"));
+        key.SetStringValue(TEXT("Description"), TEXT("qASIO"));
     }
 
     OutputDebugString(TEXT("Done!"));
@@ -99,7 +99,7 @@ HRESULT DllRegisterServer() {
 }
 
 HRESULT DllUnregisterServer() {
-    // Convert CLSID_TRGKASIO_DRIVER to tstring
+    // Convert CLSID_QASIO_DRIVER to tstring
     auto clsIdString = GetCLSIDString();
 
     //
@@ -110,7 +110,7 @@ HRESULT DllUnregisterServer() {
 
     {
         RegKey key{HKEY_LOCAL_MACHINE, TEXT("SOFTWARE\\ASIO")};
-        key.DeleteTree(TEXT("trgkASIO"));
+        key.DeleteTree(TEXT("qASIO"));
     }
 
     return S_OK;

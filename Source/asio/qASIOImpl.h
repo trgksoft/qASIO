@@ -1,27 +1,27 @@
 // Copyright (C) 2023 Hyunwoo Park
 //
-// This file is part of trgkASIO.
+// This file is part of qASIO.
 //
-// trgkASIO is free software: you can redistribute it and/or modify
+// qASIO is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
-// trgkASIO is distributed in the hope that it will be useful,
+// qASIO is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
 // MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with trgkASIO.  If not, see <http://www.gnu.org/licenses/>.
+// along with qASIO.  If not, see <http://www.gnu.org/licenses/>.
 //
 
 
 
 #pragma once
 
-#ifndef TRGKASIO_TRGKASIOIMPL_H
-#define TRGKASIO_TRGKASIOIMPL_H
+#ifndef QASIO_IMPL_H
+#define QASIO_IMPL_H
 
 #include <Windows.h>
 #include <thread>
@@ -41,11 +41,11 @@ struct PreparedState;
 
 class RunningState;
 
-class TrgkASIOImpl {
+class QASIOImpl {
 public:
-    explicit TrgkASIOImpl(void *sysRef);
+    explicit QASIOImpl(void *sysRef);
 
-    ~TrgkASIOImpl();
+    ~QASIOImpl();
 
     ASIOError getChannels(long *numInputChannels, long *numOutputChannels);
 
@@ -92,4 +92,4 @@ private:
     std::unique_ptr<PreparedState> _preparedState;
 };
 
-#endif //TRGKASIO_TRGKASIOIMPL_H
+#endif //QASIO_IMPL_H

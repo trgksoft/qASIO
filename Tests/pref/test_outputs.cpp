@@ -18,7 +18,7 @@
 
 #include "catch.hpp"
 #include "SettingsFile.h"
-#include "asio/TrgkASIOImpl.h"
+#include "asio/qASIOImpl.h"
 #include "pref/UserPref.h"
 
 using preftest::SettingsFile;
@@ -26,9 +26,9 @@ using preftest::SettingsFile;
 TEST_CASE("A missing main output never promotes the recording output", "[userpref]") {
     SettingsFile file;
     file.write(R"json({"deviceId": ["missing-main-for-test", {"name":"(default device)", "muted":true}]})json");
-    REQUIRE_THROWS_WITH(TrgkASIOImpl(nullptr), Catch::Matchers::Contains("Main output not found"));
+    REQUIRE_THROWS_WITH(QASIOImpl(nullptr), Catch::Matchers::Contains("Main output not found"));
     file.write(R"({"deviceId":[]})");
-    REQUIRE_THROWS_WITH(TrgkASIOImpl(nullptr), Catch::Matchers::Contains("No main output configured"));
+    REQUIRE_THROWS_WITH(QASIOImpl(nullptr), Catch::Matchers::Contains("No main output configured"));
 }
 
 TEST_CASE("Per-device settings match the ID before the friendly name", "[userpref]") {

@@ -1,7 +1,8 @@
 # Settings file
 
-trgkASIO stores its settings in `%USERPROFILE%\trgkASIO.json`. You can also change every setting in the preferences window.
-If the file is missing, trgkASIO uses the defaults. If the JSON is invalid, trgkASIO cannot load the file.
+qASIO stores its settings in `%USERPROFILE%\qasio.json`. If the file is missing, qASIO uses the defaults and creates it when you save.
+The settings window shows a reminder when only `trgkASIO.json` exists. qASIO does not import or change that file.
+You can change every setting in the preferences window. If the JSON is invalid, qASIO cannot load the file.
 
 ## Example
 
@@ -40,7 +41,7 @@ Use the ID to distinguish devices that share a name.
 | `channelCount` | `2` | Number of ASIO output channels, from 1 to 8. |
 
 If the main output is missing at startup, driver initialization fails. Extra outputs never take its place.
-Connect the device or open `trgkASIO Configurator` from the Start menu and choose another main output.
+Connect the device or open `qASIO Configurator` from the Start menu and choose another main output.
 
 `(default device)` refers to the Windows default output. When `loopback.redirectDefaultOutput` is enabled,
 it refers to the default output in use before redirection.
@@ -53,11 +54,11 @@ It defaults to `false`. The main output ignores this field.
 - **Recording only** — Set `muted` to `true` to silence the speakers while OBS records them through **Audio Output Capture**.
 - **Listening and recording** — Leave `muted` off to hear the mix on that device as well. For example, you can listen on both headphones and speakers while recording in OBS.
 
-Muting a device also silences other programs playing through it. When the output closes, trgkASIO restores the previous mute state.
+Muting a device also silences other programs playing through it. When the output closes, qASIO restores the previous mute state.
 
 ## Loopback
 
-The `loopback` object controls how trgkASIO mixes audio from other programs into the ASIO output.
+The `loopback` object controls how qASIO mixes audio from other programs into the ASIO output.
 
 | Key | Default | Description |
 | --- | --- | --- |
@@ -65,13 +66,13 @@ The `loopback` object controls how trgkASIO mixes audio from other programs into
 | `redirectDefaultOutput` | `false` | Temporarily makes `inputDevice` the Windows default output and mutes it while redirection is active. |
 | `volume` | `100` | Volume of the captured audio in the mix, from 0 to 100 percent. |
 
-If `loopback` is absent, trgkASIO reads the legacy top-level keys `loopbackInputDevice`, `autoChangeOutputToLoopback`, and `loopbackVolume`.
+If `loopback` is absent, qASIO reads the legacy top-level keys `loopbackInputDevice`, `autoChangeOutputToLoopback`, and `loopbackVolume`.
 If `loopback` is present, it takes precedence as a whole. Missing fields use the defaults above.
 Saving preferences writes only the new format.
 
 ## Other settings
 
-<img src="../imgs/settings_advanced.png" alt="Advanced tab of trgkASIO Preferences in Korean" width="400">
+<img src="../imgs/settings_advanced.png" alt="Advanced tab of qASIO Preferences in Korean" width="400">
 
 | Key | Default | Description |
 | --- | --- | --- |
@@ -101,10 +102,10 @@ The main output uses the ASIO buffer size as its device period. Device events no
 | WDM-KS (experimental) | `"wdmks"` | WaveRT, KS streaming |
 
 - WASAPI exclusive cannot open if the ASIO buffer duration is shorter than the device's minimum period (typically 3 ms).
-- If the device is present but all connection attempts fail, trgkASIO displays a notification and continues without the main output.
+- If the device is present but all connection attempts fail, qASIO displays a notification and continues without the main output.
 - Extra outputs always use WASAPI shared mode, so they play slightly later than the main output.
 
 ## Log files
 
-trgkASIO starts a new log at `%LOCALAPPDATA%\trgksoft\trgkASIO\trgkASIO.log` when the ASIO application starts.
-The most recent previous log is `trgkASIO.1.log`, followed by `trgkASIO.2.log` and so on. Higher numbers indicate older logs.
+qASIO starts a new log at `%LOCALAPPDATA%\trgksoft\qASIO\qASIO.log` when the ASIO application starts.
+The most recent previous log is `qASIO.1.log`, followed by `qASIO.2.log` and so on. Higher numbers indicate older logs.

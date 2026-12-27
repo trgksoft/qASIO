@@ -23,6 +23,50 @@
 
 using namespace prefgui;
 
+TEST_CASE("qASIO settings are independent of trgkASIO", "[prefgui]") {
+    namespace fs = std::filesystem;
+    const auto legacy = settingsPath().parent_path() / "trgkASIO.json";
+    fs::remove(settingsPath());
+    fs::remove(legacy);
+
+    SECTION("New users save to qasio.json") {
+        PrefWindow window;
+        REQUIRE_FALSE(GetDlgItem(window.hWnd, IDC_SETTINGS_FILE_NOTE));
+        window.save();
+        REQUIRE(fs::exists(settingsPath()));
+        REQUIRE_FALSE(fs::exists(legacy));
+    }
+
+    SECTION("Only trgkASIO.json exists") {
+        std::ofstream(legacy, std::ios::binary) << kSettings;
+        PrefWindow window;
+        auto note = findControl(window.hWnd, IDC_SETTINGS_FILE_NOTE);
+        REQUIRE(IsWindowVisible(note));
+        REQUIRE(getWndText(note) == getResourceString(g_hInstDLL, IDS_SETTINGS_FILE_NOTE));
+        REQUIRE(comboSelection(window.hWnd, IDC_MAIN_OUTPUT) == 0);
+        REQUIRE(window.save()->deviceIdList.front() == L"(default device)");
+        REQUIRE(fs::exists(settingsPath()));
+        std::ifstream old(legacy, std::ios::binary);
+        std::string contents((std::istreambuf_iterator<char>(old)), {});
+        REQUIRE(contents == kSettings);
+        PrefWindow reopened;
+        REQUIRE_FALSE(GetDlgItem(reopened.hWnd, IDC_SETTINGS_FILE_NOTE));
+    }
+    SECTION("qasio.json takes precedence when both files exist") {
+        const std::string oldSettings = R"({"language":"ko"})";
+        std::ofstream(legacy, std::ios::binary) << oldSettings;
+        PrefWindow window(kSettings);
+        REQUIRE(getWndText(window.hWnd) == L"qASIO Preferences");
+        REQUIRE_FALSE(GetDlgItem(window.hWnd, IDC_SETTINGS_FILE_NOTE));
+        selectCombo(window.hWnd, IDC_MAIN_OUTPUT, 0);
+        REQUIRE(window.save()->deviceIdList.front() == L"(default device)");
+        std::ifstream old(legacy, std::ios::binary);
+        std::string contents((std::istreambuf_iterator<char>(old)), {});
+        REQUIRE(contents == oldSettings);
+    }
+    fs::remove(legacy);
+}
+
 TEST_CASE("Saving without edits keeps every setting", "[prefgui]") {
     PrefWindow window(kSettings);
     auto pref = window.save();
@@ -162,7 +206,7 @@ TEST_CASE("The hotkey box takes the pressed keys, with the Win key", "[prefgui]"
 TEST_CASE("The language applies after saving", "[prefgui]") {
     {
         PrefWindow window(kSettings);
-        REQUIRE(getWndText(window.hWnd) == L"trgkASIO Preferences");
+        REQUIRE(getWndText(window.hWnd) == L"qASIO Preferences");
         REQUIRE(getResourceString(g_hInstDLL, IDS_LANGUAGE) == L"Language");
         auto language = GetDlgItem(window.hWnd, IDC_LANGUAGE);
         REQUIRE(IsWindowVisible(language));
@@ -178,13 +222,13 @@ TEST_CASE("The language applies after saving", "[prefgui]") {
     }
     {
         PrefWindow window(readSettings());
-        REQUIRE(getWndText(window.hWnd) == L"trgkASIO \uC124\uC815");
+        REQUIRE(getWndText(window.hWnd) == L"qASIO \uC124\uC815");
         REQUIRE(getResourceString(g_hInstDLL, IDS_LANGUAGE) == L"\uC5B8\uC5B4 / Language");
         selectCombo(window.hWnd, IDC_LANGUAGE, (int) UiLanguage::Japanese);
         REQUIRE(window.save()->language == UiLanguage::Japanese);
     }
     PrefWindow window(readSettings());
-    REQUIRE(getWndText(window.hWnd) == L"trgkASIO \u306E\u8A2D\u5B9A");
+    REQUIRE(getWndText(window.hWnd) == L"qASIO \u306E\u8A2D\u5B9A");
     REQUIRE(getResourceString(g_hInstDLL, IDS_LANGUAGE) == L"\u8A00\u8A9E / Language");
     REQUIRE(comboText(window.hWnd, IDC_LANGUAGE) == L"\u65E5\u672C\u8A9E");
 }
@@ -197,7 +241,7 @@ TEST_CASE("Every string exists in all languages with the same placeholders", "[p
         }
         return found;
     };
-    for (UINT id = IDS_MENU; id <= IDS_ERROR_SAVE_SETTINGS; id++) {
+    for (UINT id = IDS_MENU; id <= IDS_SETTINGS_FILE_NOTE; id++) {
         CAPTURE(id);
         setUiLanguage(UiLanguage::English);
         auto english = getResourceString(g_hInstDLL, id);

@@ -8,7 +8,7 @@
 namespace fs = std::filesystem;
 
 TEST_CASE("Only a committed save replaces the file", "[atomicsave]") {
-    auto dir = fs::temp_directory_path() / ("trgkASIO_save_" + std::to_string(GetCurrentProcessId()));
+    auto dir = fs::temp_directory_path() / ("qASIO_save_" + std::to_string(GetCurrentProcessId()));
     REQUIRE(fs::create_directory(dir));
     struct Cleanup {
         fs::path dir;
