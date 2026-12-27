@@ -17,8 +17,44 @@
 //
 
 #include "WaveRTStream.h"
+#include <cmath>
 #include <cstring>
-#include "utils/accurateTime.h"
+#include "logging/logger.h"
+
+int64_t WaveRTClock::observe(double eventTime, double period) {
+    // The first notification need not arrive one period after RUN. Average
+    // the first few arrival times relative to their nominal schedule.
+    if (_warmup == 0) _expectedTime = eventTime;
+    else _expectedTime += period;
+    if (_warmup < 16) {
+        ++_warmup;
+        _expectedTime += (eventTime - _expectedTime) / _warmup;
+        return 0;
+    }
+
+    // Measure phase in blocks. A missed notification leaves a persistent
+    // step, whereas a delayed wakeup usually catches up at the next event.
+    constexpr double alpha = 0.4;
+    constexpr double threshold = 0.6;
+    const double error = (eventTime - _expectedTime) / period;
+    _phaseError += alpha * (error - _phaseError);
+    int64_t correction = 0;
+    if (std::abs(_phaseError) > threshold) {
+        // A multi-block gap would take several updates to pass through the
+        // filter. Account for the entire gap before choosing the write half.
+        if (std::abs(error) >= 1.5) {
+            correction = std::llround(error);
+            _phaseError = 0;
+        } else {
+            correction = std::llround(_phaseError);
+            _phaseError -= correction;
+        }
+        _expectedTime += correction * period;
+    }
+    // Track slow drift between the device clock and the host clock.
+    _expectedTime += _phaseError * period / 64;
+    return correction;
+}
 
 DWORD WaveRTStream::open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
                          size_t blockFrames) {
@@ -44,19 +80,17 @@ DWORD WaveRTStream::open(const std::wstring &filterPath, ULONG pinId, const WAVE
 DWORD WaveRTStream::start() {
     memset(_pin.buffer(), 0, 2 * _blockFrames * _frameBytes);
     if (_pin.needsMemoryBarrier()) MemoryBarrier();
-    DWORD error = _pin.run();
     _next = 0;
-    _lastEventTime = accurateTime();
-    return error;
+    _clock = {};
+    return _pin.run();
 }
 
 DWORD WaveRTStream::beginWrite(uint8_t *&data, double eventTime) {
-    const double interval = eventTime - _lastEventTime;
-    _lastEventTime = eventTime;
-    // The two halves share one event. A long gap can hide a missed notification.
-    if (interval * _format.Format.nSamplesPerSec > deviceBufferFrames()) {
-        _failedStep = "WaveRT notification synchronization";
-        return ERROR_TIMEOUT;
+    const double period = static_cast<double>(_blockFrames) / _format.Format.nSamplesPerSec;
+    const auto correction = _clock.observe(eventTime, period);
+    if (correction != 0) {
+        if (correction % 2 != 0) _next ^= 1;
+        if (mainlog) mainlog->debug("WaveRT: phase correction {} blocks, writing half {}", correction, _next);
     }
     data = _pin.buffer() + _next * _blockFrames * _frameBytes;
     return ERROR_SUCCESS;

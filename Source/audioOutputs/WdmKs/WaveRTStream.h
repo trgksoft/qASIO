@@ -22,6 +22,18 @@
 #include "KsRenderDeviceStream.h"
 #include "WaveRTPin.h"
 
+/** Estimate whole periods lost when WaveRT notifications coalesce. */
+class WaveRTClock {
+public:
+    // Signed correction to the normal one-block advance.
+    int64_t observe(double eventTime, double period);
+
+private:
+    double _expectedTime = 0;
+    double _phaseError = 0;
+    unsigned _warmup = 0;
+};
+
 /**
  * The halves of a WaveRT cyclic buffer, which the driver signals through one
  * event at its middle and its end.
@@ -44,7 +56,7 @@ public:
 private:
     WaveRTPin _pin;
     int _next = 0;
-    double _lastEventTime = 0;
+    WaveRTClock _clock;
     WAVEFORMATEXTENSIBLE _format{};
     size_t _frameBytes = 0;
     size_t _blockFrames = 0;

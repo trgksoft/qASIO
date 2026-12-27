@@ -18,6 +18,7 @@
 
 #include "catch.hpp"
 #include "audioOutputs/Direct/DirectOutput.h"
+#include "audioOutputs/WdmKs/WaveRTStream.h"
 #include "logging/logger.h"
 #include "utils/accurateTime.h"
 
@@ -52,6 +53,51 @@ namespace {
         int begun = 0, ended = 0;
         bool failBegin = false, failEnd = false;
     };
+}
+
+TEST_CASE("WaveRT tracks notification phase in block periods", "[directoutput][wavert]") {
+    constexpr double period = 64.0 / 48000;
+    WaveRTClock clock;
+    double now = 42.0;
+    auto tick = [&](double periods = 1.0) {
+        now += periods * period;
+        return clock.observe(now, period);
+    };
+    for (int i = 0; i < 16; ++i) REQUIRE(tick() == 0);
+
+    SECTION("A delayed wakeup catches up without changing halves") {
+        REQUIRE(tick(1.9) == 0);
+        REQUIRE(tick(0.1) == 0);
+        for (int i = 0; i < 16; ++i) REQUIRE(tick() == 0);
+    }
+    SECTION("Each missing notification causes exactly one correction") {
+        for (int gap = 0; gap < 2; ++gap) {
+            REQUIRE(tick(2) == 0);
+            REQUIRE(tick() == 1);
+            for (int i = 0; i < 32; ++i) REQUIRE(tick() == 0);
+        }
+    }
+    SECTION("An even or odd multi-block gap is accounted for in one step") {
+        for (int missed : {2, 3, 8, 21}) {
+            REQUIRE(tick(missed + 1) == missed);
+            REQUIRE(tick() == 0);
+        }
+    }
+    SECTION("Slow drift and millisecond wakeup jitter do not accumulate") {
+        int corrections = 0;
+        for (int i = 0; i < 30000; ++i) {
+            const double interval = i % 3 == 0 ? 0.002 : 0.001;
+            now += interval * 1.0001;
+            if (clock.observe(now, period)) ++corrections;
+        }
+        REQUIRE(corrections == 0);
+    }
+    SECTION("Restarting discards both warmup and accumulated error") {
+        REQUIRE(tick(2) == 0);
+        clock = {};
+        REQUIRE(tick(1000) == 0);
+        for (int i = 0; i < 32; ++i) REQUIRE(tick() == 0);
+    }
 }
 
 TEST_CASE("DirectOutput writes one block per device event", "[directoutput]") {
