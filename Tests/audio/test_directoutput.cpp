@@ -35,10 +35,12 @@ namespace {
         size_t blockFrames() const override { return 4; }
         size_t deviceBufferFrames() const override { return 12; }
         HANDLE playedEvent() const override { return nullptr; }
-        DWORD beginWrite(uint8_t *&data, double) override {
+        DWORD beginWrite(uint8_t *&data, double eventTime) override {
+            lastEvent = eventTime;
             ++begun;
             if (failBegin) return ERROR_TIMEOUT;
-            data = reinterpret_cast<uint8_t *>(samples);
+            data = wave.Format.wBitsPerSample == 16 ? reinterpret_cast<uint8_t *>(samples16)
+                                                   : reinterpret_cast<uint8_t *>(samples);
             return ERROR_SUCCESS;
         }
         DWORD endWrite() override {
@@ -49,7 +51,9 @@ namespace {
         const char *failedStep() const override { return "write"; }
 
         WAVEFORMATEXTENSIBLE wave{};
-        int32_t samples[4]{};
+        int32_t samples[8]{};
+        int16_t samples16[8]{};
+        double lastEvent = 0;
         int begun = 0, ended = 0;
         bool failBegin = false, failEnd = false;
     };
@@ -100,6 +104,29 @@ TEST_CASE("WaveRT tracks notification phase in block periods", "[directoutput][w
     }
 }
 
+TEST_CASE("DirectOutput interleaves stereo into the device buffer", "[directoutput]") {
+    auto stream = std::make_unique<TestRenderStream>();
+    auto &device = *stream;
+    DirectOutput output(L"test", std::move(stream), 2, 48000);
+    device.wave.Format.nChannels = 2;
+    SECTION("32-bit PCM") {
+        device.wave.Format.nBlockAlign = 8;
+        REQUIRE(output.startHostClock());
+        REQUIRE(output.hostClockTick());
+        output.pushSamples({{1, 2, 3, 4}, {5, 6, 7, 8}}, accurateTime());
+        REQUIRE(std::vector<int32_t>(device.samples, device.samples + 8) ==
+                std::vector<int32_t>{1, 5, 2, 6, 3, 7, 4, 8});
+    }
+    SECTION("16-bit PCM") {
+        device.wave.Format.wBitsPerSample = 16;
+        REQUIRE(output.startHostClock());
+        REQUIRE(output.hostClockTick());
+        output.pushSamples({{65537, 0, -1, 65535}, {-65536, 131072, 0, 1}}, accurateTime());
+        REQUIRE(std::vector<int16_t>(device.samples16, device.samples16 + 8) ==
+                std::vector<int16_t>{1, -1, 0, 2, -1, 0, 0, 0});
+    }
+}
+
 TEST_CASE("DirectOutput writes one block per device event", "[directoutput]") {
     if (!mainlog) mainlog = std::make_unique<spdlog::logger>("test");
     auto stream = std::make_unique<TestRenderStream>();
@@ -120,6 +147,21 @@ TEST_CASE("DirectOutput writes one block per device event", "[directoutput]") {
         REQUIRE(device.samples[3] == 8);
         REQUIRE_FALSE(output.needsReopen());
     }
+    SECTION("Latency includes one queued block and resets after sampling") {
+        REQUIRE_FALSE(output.takeLatencyStats());
+        const double hostTime = accurateTime() - 0.01;
+        output.pushSamples({{1, 2, 3, 4}}, hostTime);
+        const double first = 4 + (device.lastEvent - hostTime) * 48000;
+        REQUIRE(output.hostClockTick());
+        output.pushSamples({{1, 2, 3, 4}}, hostTime - 0.01);
+        const double second = 4 + (device.lastEvent - (hostTime - 0.01)) * 48000;
+        auto stats = output.takeLatencyStats();
+        REQUIRE(stats);
+        REQUIRE(stats->mean == Approx((first + second) / 2));
+        REQUIRE(stats->max == Approx(second));
+        REQUIRE_FALSE(output.takeLatencyStats());
+        REQUIRE(output.playedSampleCount() == 8);
+    }
     SECTION("An acquisition failure does not submit a block") {
         device.failBegin = true;
         output.pushSamples({{1, 2, 3, 4}}, accurateTime());
@@ -129,6 +171,8 @@ TEST_CASE("DirectOutput writes one block per device event", "[directoutput]") {
     SECTION("A submission failure requests a reopen") {
         device.failEnd = true;
         output.pushSamples({{1, 2, 3, 4}}, accurateTime());
+        REQUIRE_FALSE(output.takeLatencyStats());
+        REQUIRE(output.playedSampleCount() == 0);
         REQUIRE(device.ended == 1);
         REQUIRE(output.needsReopen());
     }

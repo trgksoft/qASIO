@@ -17,7 +17,8 @@
 //
 
 #include "DirectOutput.h"
-#include <cstring>
+#include <algorithm>
+#include "audioOutputs/interleave.h"
 
 #include "utils/accurateTime.h"
 #include "logging/logger.h"
@@ -27,10 +28,7 @@
 DirectOutput::DirectOutput(std::wstring deviceId, std::unique_ptr<RenderDeviceStream> stream, int channelCount,
                            int sampleRate)
         : AudioOutput(channelCount, sampleRate), _deviceId(std::move(deviceId)), _stream(std::move(stream)),
-          _blockFrames(_stream->blockFrames()) {
-    ZoneScoped;
-    _ring = std::make_unique<OutputRing>(_channelNum, sampleRate, (UINT32) _blockFrames, 6 * _blockFrames);
-}
+          _blockFrames(_stream->blockFrames()) {}
 
 bool DirectOutput::startHostClock() {
     ZoneScoped;
@@ -57,45 +55,49 @@ void DirectOutput::stopForReopen() {
     _reopenRequested = true;
 }
 
-DWORD DirectOutput::writeBlock() {
+DWORD DirectOutput::writeBlock(const std::vector<std::vector<int32_t>> &buffer) {
     ZoneScoped;
     uint8_t *data = nullptr;
     if (DWORD error = _stream->beginWrite(data, _lastPlayedTime)) return error;
-    const auto &format = _stream->format().Format;
-    OutputRing::Destination destination{data, _blockFrames};
-    bool taken = _ring->take(destination, format.wBitsPerSample / 8, (double) _blockFrames, _lastPlayedTime);
-    if (taken) {
-        _playedSampleCount += (int64_t) _blockFrames;
-    } else {
-        memset(destination.data, 0, _blockFrames * format.nBlockAlign);
-    }
-    DWORD error = _stream->endWrite();
-    if (!taken) {
-        mainlog->warn(L"{} [----------] Skipped pushing to {}", _deviceId, _stream->name());
-    }
-    return error;
+    const int sampleBytes = _stream->format().Format.wBitsPerSample / 8;
+    for (int ch = 0; ch < _channelNum; ++ch)
+        interleaveChannel(data, sampleBytes, ch, _channelNum, buffer[ch]);
+    return _stream->endWrite();
 }
 
 void DirectOutput::pushSamples(const std::vector<std::vector<int32_t>> &buffer, double hostTime) {
     ZoneScoped;
     if (!_started) return;
-    if (buffer.size() != (size_t) _channelNum || buffer[0].size() != _blockFrames) {
-        mainlog->error(L"{} {}: invalid buffer {}x{}, expected {}x{}", _deviceId, _stream->name(),
-                       buffer.size(), buffer.empty() ? 0 : buffer[0].size(), _channelNum, _blockFrames);
+    if (buffer.size() != (size_t) _channelNum ||
+        std::any_of(buffer.begin(), buffer.end(), [this](const auto &ch) { return ch.size() != _blockFrames; })) {
+        mainlog->error(L"{} {}: invalid buffer, expected {}x{}", _deviceId, _stream->name(),
+                       _channelNum, _blockFrames);
         return;
     }
     // Timer-driven callbacks do not grant access to a device buffer.
     if (!_writePending) return;
     _writePending = false;
-    if (!_ring->push(buffer, hostTime)) {
-        mainlog->warn(L"{} [++++++++++] Write overflow!", _deviceId);
-        return;
-    }
-    if (DWORD error = writeBlock()) {
+    if (DWORD error = writeBlock(buffer)) {
         mainlog->error(L"{} {}: {} failed ({})", _deviceId, _stream->name(),
                        utf8_to_wstring(_stream->failedStep()), error);
         stopForReopen();
+        return;
     }
+
+    _playedSampleCount += static_cast<int64_t>(_blockFrames);
+    // At the device event, one block is still ahead of the submitted samples.
+    const double latency = _blockFrames + (_lastPlayedTime - hostTime) * _sampleRate;
+    _latencySum += latency;
+    _latencyMax = std::max(_latencyMax, latency);
+    ++_latencyCount;
+}
+
+std::optional<AudioOutput::LatencyStats> DirectOutput::takeLatencyStats() {
+    if (!_latencyCount) return std::nullopt;
+    LatencyStats result{_latencySum / _latencyCount, _latencyMax};
+    _latencySum = _latencyMax = 0;
+    _latencyCount = 0;
+    return result;
 }
 
 bool DirectOutput::hostClockTick() {

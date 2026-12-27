@@ -26,7 +26,6 @@
 #include <string>
 
 #include "audioOutputs/AudioOutput.h"
-#include "audioOutputs/OutputRing.h"
 
 /** Device events drive the host. Each callback supplies one render block. */
 class DirectOutput : public AudioOutput {
@@ -49,11 +48,7 @@ public:
 
     int64_t playedSampleCount() const override { return _playedSampleCount; }
 
-    std::optional<LatencyStats> takeLatencyStats() override {
-        auto stats = _ring->takeBufferedBeforeLoad();
-        if (!stats || !stats->latencyMean) return std::nullopt;
-        return LatencyStats{*stats->latencyMean, *stats->latencyMax};
-    }
+    std::optional<LatencyStats> takeLatencyStats() override;
 
     HANDLE hostClockEvent() override { return _started ? _stream->playedEvent() : nullptr; }
 
@@ -66,7 +61,7 @@ public:
 private:
     // Stops and asks to be reopened.
     void stopForReopen();
-    DWORD writeBlock();
+    DWORD writeBlock(const std::vector<std::vector<int32_t>> &buffer);
 
     const std::wstring _deviceId;
     std::unique_ptr<RenderDeviceStream> _stream;
@@ -77,7 +72,10 @@ private:
     double _lastPlayedTime = 0;
     bool _startCalled = false;
 
-    std::unique_ptr<OutputRing> _ring;
+    double _latencySum = 0;
+    double _latencyMax = 0;
+    size_t _latencyCount = 0;
+
     std::atomic<int64_t> _playedSampleCount = 0;
     std::atomic<bool> _started = false;
     std::atomic<bool> _reopenRequested = false;
