@@ -21,14 +21,26 @@
 #include <cstring>
 #include "logging/logger.h"
 
+namespace {
+    constexpr unsigned anchorEvents = 16;
+    constexpr unsigned driftSettleEvents = 33;
+}
+
 int64_t WaveRTClock::observe(double eventTime, double period) {
-    // The first notification need not arrive one period after RUN. Average
-    // the first few arrival times relative to their nominal schedule.
-    if (_warmup == 0) _expectedTime = eventTime;
-    else _expectedTime += period;
-    if (_warmup < 16) {
-        ++_warmup;
-        _expectedTime += (eventTime - _expectedTime) / _warmup;
+    if (_events == 0) {
+        _events = 1;
+        _expectedTime = eventTime;
+        return 0;
+    }
+    _expectedTime += period;
+    if (_events < driftSettleEvents) ++_events;
+    _error = (eventTime - _expectedTime) / period;
+
+    // Events can be seen late but never early. An early one here means the
+    // schedule was set by a late event, not that a notification was missed.
+    if (_events <= anchorEvents && !_corrected && _error < 0) {
+        _expectedTime = eventTime;
+        _phaseError = 0;
         return 0;
     }
 
@@ -36,23 +48,24 @@ int64_t WaveRTClock::observe(double eventTime, double period) {
     // step, whereas a delayed wakeup usually catches up at the next event.
     constexpr double alpha = 0.4;
     constexpr double threshold = 0.6;
-    const double error = (eventTime - _expectedTime) / period;
-    _phaseError += alpha * (error - _phaseError);
+    _phaseError += alpha * (_error - _phaseError);
     int64_t correction = 0;
     if (std::abs(_phaseError) > threshold) {
         // A multi-block gap would take several updates to pass through the
         // filter. Account for the entire gap before choosing the write half.
-        if (std::abs(error) >= 1.5) {
-            correction = std::llround(error);
+        if (std::abs(_error) >= 1.5) {
+            correction = std::llround(_error);
             _phaseError = 0;
         } else {
             correction = std::llround(_phaseError);
             _phaseError -= correction;
         }
         _expectedTime += correction * period;
+        _corrected = true;
     }
-    // Track slow drift between the device clock and the host clock.
-    _expectedTime += _phaseError * period / 64;
+    // Track slow drift between the device clock and the host clock, faster at
+    // first to center the schedule on the notification jitter.
+    _expectedTime += _phaseError * period / (_events < driftSettleEvents ? 16 : 64);
     return correction;
 }
 
@@ -97,7 +110,8 @@ DWORD WaveRTStream::beginWrite(uint8_t *&data, double eventTime) {
     const auto correction = _clock.observe(eventTime, period);
     if (correction != 0) {
         if (correction % 2 != 0) _next ^= 1;
-        if (mainlog) mainlog->debug("WaveRT: phase correction {} blocks, writing half {}", correction, _next);
+        if (mainlog) mainlog->info("WaveRT: phase correction {} blocks (error {:.2f}), writing half {}",
+                                   correction, _clock.error(), _next);
     }
     data = _pin.buffer() + _next * _blockFrames * _frameBytes;
     return ERROR_SUCCESS;

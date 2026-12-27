@@ -30,10 +30,15 @@ public:
     // Signed correction to the normal one-block advance.
     int64_t observe(double eventTime, double period);
 
+    /** How late the last event was in blocks, before any correction. */
+    double error() const { return _error; }
+
 private:
     double _expectedTime = 0;
+    double _error = 0;
     double _phaseError = 0;
-    unsigned _warmup = 0;
+    unsigned _events = 0;
+    bool _corrected = false;
 };
 
 /**
