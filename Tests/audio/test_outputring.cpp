@@ -67,22 +67,3 @@ TEST_CASE("OutputRing can be filled but not overflowed", "[outputring]") {
     REQUIRE(out == std::vector<int32_t>{1, 5, 2, 6, 3, 7, 4, 8, 11, 15, 12, 16, 13, 17, 14, 18});
     REQUIRE(ring.push(kBlock));
 }
-
-TEST_CASE("OutputRing reports the fill before each take", "[outputring]") {
-    OutputRing ring(2, 16);
-    REQUIRE_FALSE(ring.takeBufferedBeforeLoad());
-
-    REQUIRE(ring.push(kBlock));
-    REQUIRE(ring.push(kBlock));
-    std::vector<int32_t> out;
-    take32(ring, out, 2);   // 8 buffered
-    take32(ring, out, 2);   // 6
-    take32(ring, out, 10);  // 4, not taken
-
-    auto stats = ring.takeBufferedBeforeLoad();
-    REQUIRE(stats);
-    REQUIRE(stats->min == 4);
-    REQUIRE(stats->mean == Approx(6));
-    // The statistics start over after each call.
-    REQUIRE_FALSE(ring.takeBufferedBeforeLoad());
-}

@@ -18,7 +18,6 @@
 
 #include "OutputRing.h"
 #include "interleave.h"
-#include <algorithm>
 #include <cassert>
 
 OutputRing::OutputRing(int channelCount, size_t capacity)
@@ -44,11 +43,7 @@ bool OutputRing::push(const std::vector<std::vector<int32_t>> &buffer) {
 bool OutputRing::take(const Destination &destination, int sampleBytes) {
     std::lock_guard guard(_mutex);
     const size_t frames = destination.frames;
-    auto buffered = _ringBufferList[0].size();
-    _bufferedBeforeLoadMin = std::min(_bufferedBeforeLoadMin, buffered);
-    _bufferedBeforeLoadSum += buffered;
-    _bufferedBeforeLoadCount++;
-    if (buffered < frames) return false;
+    if (_ringBufferList[0].size() < frames) return false;
 
     _takeBuffer.resize(frames);
     for (int ch = 0; ch < _channelCount; ch++) {
@@ -56,17 +51,4 @@ bool OutputRing::take(const Destination &destination, int sampleBytes) {
         interleaveChannel(destination.data, sampleBytes, ch, _channelCount, _takeBuffer);
     }
     return true;
-}
-
-std::optional<OutputRing::BufferedBeforeLoad> OutputRing::takeBufferedBeforeLoad() {
-    std::lock_guard guard(_mutex);
-    if (_bufferedBeforeLoadCount == 0)
-        return std::nullopt;
-    BufferedBeforeLoad result{
-            _bufferedBeforeLoadMin,
-            (double) _bufferedBeforeLoadSum / _bufferedBeforeLoadCount};
-    _bufferedBeforeLoadMin = SIZE_MAX;
-    _bufferedBeforeLoadSum = 0;
-    _bufferedBeforeLoadCount = 0;
-    return result;
 }

@@ -21,7 +21,6 @@
 
 #include <cstdint>
 #include <mutex>
-#include <optional>
 #include <vector>
 
 #include "utils/RingBuffer.h"
@@ -51,17 +50,6 @@ public:
     /** Takes all requested frames or leaves the ring untouched. */
     bool take(const Destination &destination, int sampleBytes);
 
-    struct BufferedBeforeLoad {
-        size_t min;
-        double mean;
-    };
-
-    /**
-     * Ring buffer fill seen right before each take() since the
-     * previous call. Returns std::nullopt if take() was not called.
-     */
-    std::optional<BufferedBeforeLoad> takeBufferedBeforeLoad();
-
     // Unlocked reads for trace logging.
     size_t traceReadPos() const { return _ringBufferList[0].readPos(); }
     size_t traceWritePos() const { return _ringBufferList[0].writePos(); }
@@ -72,9 +60,6 @@ private:
     std::mutex _mutex;
     // Everything below is guarded by _mutex.
     std::vector<RingBuffer<int32_t>> _ringBufferList;
-    size_t _bufferedBeforeLoadMin = SIZE_MAX;
-    uint64_t _bufferedBeforeLoadSum = 0;
-    size_t _bufferedBeforeLoadCount = 0;
     std::vector<int32_t> _takeBuffer;
 };
 
