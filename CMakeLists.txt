@@ -89,6 +89,7 @@ add_library(trgkASIOCore STATIC
         Source/stream/PreparedState.cpp
         Source/stream/RunningState.cpp
 
+        Source/ui/tray/AboutDialog.cpp
         Source/ui/tray/MessageWindow.cpp
         Source/ui/tray/TrayHandler.cpp
 

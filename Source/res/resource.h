@@ -6,7 +6,6 @@
 #define IDB_BITMAP_ASIO_LOGO                    105
 #define IDR_LICENSE_TEXT                        109
 #define IDI_MAINICON                            110
-#define IDD_ABOUT                               112
 #define IDD_LAYOUT_DIALOG                       116
 #define IDD_LAYOUT_PAGE                         117
 #define IDR_VISUAL_STYLES                       120

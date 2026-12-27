@@ -25,26 +25,33 @@
 
 using namespace prefgui;
 
-/** The settings window as the tray menu opens it, on the message window's own thread. */
-struct TrayPrefWindow {
-    TrayPrefWindow() {
+/** A dialog opened by the tray menu, on the message window's own thread. */
+struct TrayWindow {
+    explicit TrayWindow(int command = MENU_PREFERENCE) {
         writeSettings(kSettings);
         messageWindow = std::make_unique<MessageWindow>();
 
         // Another process, such as a running game, can have the same window.
-        DWORD threadId = 0, processId = 0;
+        DWORD processId = 0;
         do {
             hMessageWindow = FindWindowEx(HWND_MESSAGE, hMessageWindow, TEXT("TrgkASIOMessageWindow"), nullptr);
             REQUIRE(hMessageWindow);
-            threadId = GetWindowThreadProcessId(hMessageWindow, &processId);
+            GetWindowThreadProcessId(hMessageWindow, &processId);
         } while (processId != GetCurrentProcessId());
 
-        SendMessage(hMessageWindow, WM_COMMAND, MENU_PREFERENCE, 0);
+        open(command);
+    }
+
+    void open(int command) {
+        hWnd = nullptr;
+        SendMessage(hMessageWindow, WM_COMMAND, command, 0);
+        auto threadId = GetWindowThreadProcessId(hMessageWindow, nullptr);
         EnumThreadWindows(threadId, [](HWND hWnd, LPARAM lParam) -> BOOL {
-            if (getWndText(hWnd) != L"trgkASIO Preferences") return TRUE;
-            *reinterpret_cast<HWND *>(lParam) = hWnd;
+            auto self = reinterpret_cast<TrayWindow *>(lParam);
+            if (GetWindow(hWnd, GW_OWNER) != self->hMessageWindow) return TRUE;
+            self->hWnd = hWnd;
             return FALSE;
-        }, (LPARAM) &hWnd);
+        }, (LPARAM) this);
         REQUIRE(hWnd);
         pause();
     }
@@ -55,7 +62,7 @@ struct TrayPrefWindow {
 };
 
 TEST_CASE("The window opened from the tray menu lists the connected devices", "[prefgui]") {
-    TrayPrefWindow window;
+    TrayWindow window;
     // Besides the devices, the default device and the saved one that isn't connected.
     auto count = SendMessage(findControl(window.hWnd, IDC_MAIN_OUTPUT), CB_GETCOUNT, 0, 0);
     click(window.hWnd, IDCANCEL);
@@ -63,7 +70,7 @@ TEST_CASE("The window opened from the tray menu lists the connected devices", "[
 }
 
 TEST_CASE("Opening the settings again keeps the one window", "[prefgui]") {
-    TrayPrefWindow window;
+    TrayWindow window;
     auto windowCount = [&] {
         int count = 0;
         EnumThreadWindows(GetWindowThreadProcessId(window.hWnd, nullptr), [](HWND hWnd, LPARAM lParam) -> BOOL {
@@ -86,7 +93,7 @@ TEST_CASE("Opening the settings again keeps the one window", "[prefgui]") {
 }
 
 TEST_CASE("The registered hotkey can be entered again instead of resetting", "[prefgui]") {
-    TrayPrefWindow window;
+    TrayWindow window;
     std::atomic<int> resetCount = 0;
     // Nothing is registered, so the test doesn't take a hotkey from the user.
     window.messageWindow->setResetHotkey({}, [&] { resetCount++; });
@@ -108,4 +115,28 @@ TEST_CASE("The registered hotkey can be entered again instead of resetting", "[p
     click(window.hWnd, IDCANCEL);
     // Before resetCount goes away.
     window.messageWindow.reset();
+}
+
+TEST_CASE("About opens from the tray with logos, version and license", "[prefgui]") {
+    TrayWindow window(MENU_ABOUT);
+    REQUIRE(getWndText(window.hWnd) == L"About trgkASIO");
+    REQUIRE(getWndText(findControl(window.hWnd, IDC_VERSION_TEXT)).find(L"trgkASIO ") == 0);
+    auto license = findControl(window.hWnd, IDC_LICENSE_TEXT);
+    REQUIRE(GetWindowLong(license, GWL_STYLE) & ES_READONLY);
+    REQUIRE(getWndText(license).find(L"GNU GENERAL PUBLIC LICENSE") != std::wstring::npos);
+    RECT text, logo, button;
+    GetWindowRect(license, &text);
+    GetWindowRect(findControl(window.hWnd, IDB_GITHUB), &button);
+    GetWindowRect(findControl(window.hWnd, IDB_BITMAP_SMALL_LOGO), &logo);
+    REQUIRE(text.top == logo.top);
+    REQUIRE(text.bottom == button.bottom);
+    REQUIRE(text.left > button.right);
+    for (int id: {IDB_BITMAP_SMALL_LOGO, IDB_BITMAP_ASIO_LOGO}) {
+        REQUIRE(SendDlgItemMessage(window.hWnd, id, STM_GETIMAGE, IMAGE_BITMAP, 0));
+    }
+    SendMessage(window.hWnd, WM_COMMAND, IDCANCEL, 0);
+    REQUIRE_FALSE(IsWindow(window.hWnd));
+    window.open(MENU_ABOUT);
+    SendMessage(window.hWnd, WM_CLOSE, 0, 0);
+    REQUIRE_FALSE(IsWindow(window.hWnd));
 }

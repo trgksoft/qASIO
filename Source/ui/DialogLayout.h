@@ -55,6 +55,8 @@ public:
         bool alignRight = false;
         /** Aligns the item to the top of a row. */
         bool alignTop = false;
+        /** Stretches the item to the height of its row. */
+        bool fillHeight = false;
     };
 
     explicit DialogLayout(HWND hWnd, int margin = 0);

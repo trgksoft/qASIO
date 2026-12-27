@@ -28,11 +28,9 @@
 #include "res/resource.h"
 #include "TrayHandler.h"
 #include <tracy/Tracy.hpp>
-#include "version.h"
-#include "res/ResourceLoad.h"
+#include "AboutDialog.h"
 #include "ui/settings/UserPrefGUI.h"
 #include "utils/w32StringGetter.h"
-#include "utils/dpiRaii.h"
 #include "ui/HotkeyBox.h"
 #include "utils/raiiUtils.h"
 
@@ -83,15 +81,6 @@ private:
             WPARAM wParam,
             LPARAM lParam
     );
-
-    static INT_PTR __stdcall AboutDialogProc(
-            HWND hWnd,
-            UINT uMsg,
-            WPARAM wParam,
-            LPARAM lParam
-    );
-
-
 };
 
 MessageWindow::MessageWindow()
@@ -314,7 +303,6 @@ static void registerResetHotkey(HWND hWnd, const Hotkey &hotkey) {
     }
 }
 
-const int MENU_ABOUT = 0x103;
 const int MENU_RESET = 0x104;
 const int MENU_VIEW_LOG = 0x105;
 
@@ -424,13 +412,8 @@ LRESULT MessageWindowImpl::MessageWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam
             auto p = reinterpret_cast<MessageWindowImpl *>(GetWindowLongPtr(hWnd, 0));
             auto wmId = LOWORD(wParam);
             if (wmId == MENU_ABOUT) {
-                HWND hDlg;
-                {
-                    DpiRAII dpiRaii;
-                    hDlg = CreateDialog(g_hInstDLL, MAKEINTRESOURCE(IDD_ABOUT), hWnd, AboutDialogProc);
-                }
-                ShowWindow(hDlg, SW_SHOW);
-                p->_hDlgSet.insert(hDlg);
+                auto hDlg = LayoutDialog::createModeless(std::make_unique<AboutDialog>(g_hInstDLL), hWnd);
+                if (hDlg) p->_hDlgSet.insert(hDlg);
                 return 0;
             } else if (wmId == MENU_PREFERENCE) {
                 if (p->_hPrefDlg) {
@@ -470,40 +453,4 @@ LRESULT MessageWindowImpl::MessageWindowProc(HWND hWnd, UINT uMsg, WPARAM wParam
     }
 
     return DefWindowProc(hWnd, uMsg, wParam, lParam);
-}
-
-INT_PTR MessageWindowImpl::AboutDialogProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
-    switch (uMsg) {
-        case WM_INITDIALOG: {
-            auto licenseTextBuffer = loadUserdataResource(g_hInstDLL, MAKEINTRESOURCE(IDR_LICENSE_TEXT));
-            std::string licenseTextString{licenseTextBuffer.begin(), licenseTextBuffer.end()};
-            SetDlgItemText(hWnd, IDC_VERSION_TEXT, TEXT("trgkASIO ") SPRODUCT_VERSION);
-            SetDlgItemTextA(hWnd, IDC_LICENSE_TEXT, licenseTextString.c_str());
-            return TRUE;
-        }
-
-        case WM_CLOSE: {
-            auto parentWindow = (HWND) GetWindowLongPtr(hWnd, GWLP_HWNDPARENT);
-            if (parentWindow) {
-                SendMessage(parentWindow, WM_USER_REMOVEDLG, 0, (LPARAM) hWnd);
-            }
-            DestroyWindow(hWnd);
-            return TRUE;
-        }
-
-        case WM_COMMAND: {
-            WORD id = LOWORD(wParam);
-            if (id == IDB_GITHUB) {
-                ShellExecute(
-                        nullptr, nullptr,
-                        L"https://github.com/phu54321/trgkASIO",
-                        nullptr, nullptr, SW_SHOW);
-            }
-            return TRUE;
-        }
-
-        default:
-            return FALSE;
-    }
-    return TRUE;
 }

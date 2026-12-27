@@ -225,7 +225,8 @@ int DialogLayout::arrange(int width) {
         bool inRow = _items[item.parent].kind == Kind::Row;
         uint32_t behave;
         if (inRow) {
-            behave = (options.fill ? LAY_HFILL : 0) | (options.alignTop ? LAY_TOP : LAY_VCENTER);
+            auto vertical = options.fillHeight ? LAY_VFILL : (options.alignTop ? LAY_TOP : LAY_VCENTER);
+            behave = (options.fill ? LAY_HFILL : 0) | vertical;
         } else if (options.alignRight) {
             behave = LAY_RIGHT;
         } else {
