@@ -49,15 +49,15 @@ To switch devices while your app is running, select a device under `Main output`
 
 #### DJMAX RESPECT V
 
-![DJMAX RESPECT V sound settings](imgs/djmax_settings.png)
+![DJMAX RESPECT V with qASIO selected as the playback device on the SOUND tab](imgs/djmax_settings.png)
 
 #### EZ2ON REBOOT : R
 
-![EZ2ON REBOOT : R sound settings](imgs/ez2on_settings.png)
+![EZ2ON REBOOT : R with ASIO : qASIO selected as the output device](imgs/ez2on_settings.png)
 
 #### beatoraja
 
-![beatoraja sound settings](imgs/beatoraja_settings.png)
+![beatoraja Audio tab with Audio Output set to PortAudio and Audio Driver Name set to ASIO : qASIO](imgs/beatoraja_settings.png)
 
 ### Opening the settings window
 
@@ -80,7 +80,7 @@ Other apps like Discord and your browser can't play audio through that device ei
 Use section 1 below to record with OBS and section 2 to hear audio from other apps. You can use either feature on its own.
 Each one needs a device separate from the main output. If you use both, choose a different device for each.
 
-<img src="imgs/settings_recording.png" alt="Settings for OBS recording and audio from other apps" width="500">
+<img src="imgs/settings_recording.png" alt="Realtek speakers selected as an additional output in section 1 and CABLE Input selected for audio from other apps in section 2" width="500">
 
 The screenshot shows `Additional outputs` in red (1) and `Mix in audio from other apps` in green (2).
 

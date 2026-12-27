@@ -45,15 +45,15 @@ qASIO는 Windows용 가상 ASIO 드라이버입니다. 리듬 게임처럼 ASIO�
 
 #### DJMAX RESPECT V
 
-![DJMAX RESPECT V 소리 설정](imgs/djmax_settings.png)
+![DJMAX RESPECT V의 SOUND 탭에서 재생 장치로 qASIO 선택](imgs/djmax_settings.png)
 
 #### EZ2ON REBOOT : R
 
-![EZ2ON REBOOT : R 소리 설정](imgs/ez2on_settings.png)
+![EZ2ON REBOOT : R의 사운드 출력 장치로 ASIO : qASIO 선택](imgs/ez2on_settings.png)
 
 #### beatoraja
 
-![beatoraja 소리 설정](imgs/beatoraja_settings.png)
+![beatoraja의 Audio 탭에서 Audio Output은 PortAudio, Audio Driver Name은 ASIO : qASIO로 설정](imgs/beatoraja_settings.png)
 
 ### 설정 창 열기
 
@@ -81,7 +81,7 @@ ASIO 프로그램이 메인 출력 장치를 사용하는 동안에는 다음과
 OBS로 녹음하려면 아래 화면의 1번을, 다른 프로그램 소리도 들으려면 2번을 설정하세요.
 어느 쪽이든 메인 출력과 다른 장치를 선택하세요. 두 기능을 함께 쓸 때는 1번과 2번에도 서로 다른 장치를 지정해야 합니다.
 
-<img src="imgs/settings_recording.png" alt="OBS 녹음용 장치와 다른 프로그램의 소리를 받을 장치 설정" width="500">
+<img src="imgs/settings_recording.png" alt="1번 추가 출력 장치에 Realtek 스피커, 2번 다른 프로그램 소리 함께 듣기에 CABLE Input을 선택한 화면" width="500">
 
 위 예시에서는 Windows 기본 출력 장치가 USB 이어폰입니다. `메인 출력`을 `Windows 기본 출력 장치`로 두면 ASIO 소리가 USB 이어폰으로 나옵니다.
 OBS 녹음용으로는 평소 쓰지 않는 내장 스피커를 사용하고, 다른 프로그램의 소리는 [VB-CABLE](https://vb-audio.com/Cable/)로 받습니다.
