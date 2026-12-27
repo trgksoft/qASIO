@@ -1,22 +1,22 @@
-/*  TrgkASIO Universal ASIO Driver
+/*  qASIO Universal ASIO Driver
 
     Copyright (C) 2017 Lev Minkovsky
     Copyright (C) 2023 Hyunwoo Park (phu54321@naver.com) - modifications
 
-    This file is part of TrgkASIO.
+    This file is part of qASIO.
 
-    TrgkASIO is free software; you can redistribute it and/or modify
+    qASIO is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
     the Free Software Foundation; either version 3 of the License, or
     (at your option) any later version.
 
-    TrgkASIO is distributed in the hope that it will be useful,
+    qASIO is distributed in the hope that it will be useful,
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
 
     You should have received a copy of the GNU General Public License
-    along with TrgkASIO; if not, write to the Free Software
+    along with qASIO; if not, write to the Free Software
     Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
