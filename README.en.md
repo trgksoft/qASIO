@@ -157,16 +157,17 @@ The [settings reference](docs/settings.md) covers all configuration options, mai
 
 ## Building
 
-Clone the repository with its submodules and build it with CMake. I've only tested the build with Visual Studio Community 2022.
+You need Visual Studio 2022 with the Desktop development with C++ workload, and [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+I've only tested the build with Visual Studio Community 2022.
 
 ```bat
 git clone --recursive https://github.com/trgksoft/qASIO.git
 cd qASIO
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build build --target BuildAll
+powershell -ExecutionPolicy Bypass -File Tools\build.ps1
 ```
 
-For instructions on building the installer, see [build.yml](.github/workflows/build.yml).
+This builds and tests the x86 and x64 drivers, then creates the installer at `InnoSetup\output\Setup_qASIO.exe`.
+GitHub Actions uses the same script. To build just one driver without Inno Setup, add `x86` or `x64` to the end of the command.
 
 ## License
 

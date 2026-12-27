@@ -17,12 +17,10 @@ jobs:
       matrix:
         include:
           - arch: x86
-            msvc_arch: x86
             binaries: |
               Build-RelWithDebInfo/qASIO.dll
               Build-RelWithDebInfo/Configurator.exe
           - arch: x64
-            msvc_arch: amd64
             binaries: Build-RelWithDebInfo/x64/qASIO64.dll
 
     steps:
@@ -30,19 +28,9 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build driver and tests
-        run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vs = & $vswhere -latest -products * -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if (-not $vs) { throw "Visual Studio 2022 C++ tools not found" }
-          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch ${{ matrix.msvc_arch }} -HostArch amd64 -SkipAutomaticLocation
-
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build --target BuildAll test_main
-
-      - name: Run unit tests
-        run: .\Build-RelWithDebInfo\test_main.exe
+      # Build steps belong in the script, so that local builds stay the same as CI.
+      - name: Build and test
+        run: .\Tools\build.ps1 ${{ matrix.arch }}
 
       - name: Upload installer inputs
         if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
@@ -70,14 +58,15 @@ jobs:
           name: qASIO-binaries-x64
           path: Build-RelWithDebInfo/x64
 
-      - name: Build installer
+      - name: Install Inno Setup
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) {
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
             choco install innosetup --yes --no-progress
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            exit $LASTEXITCODE
           }
-          & $iscc InnoSetup\qASIO.iss
+
+      - name: Build installer
+        run: .\Tools\build.ps1 installer
 
       - name: Upload installer
         uses: actions/upload-artifact@v7

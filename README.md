@@ -155,16 +155,17 @@ ASIO 프로그램을 종료하면 Windows 기본 출력 장치는 원래대로 �
 
 ## 빌드
 
-서브모듈까지 받은 뒤 CMake로 빌드합니다. Visual Studio Community 2022에서만 테스트했습니다.
+Visual Studio 2022(C++ 데스크톱 개발 워크로드)와 [Inno Setup 6](https://jrsoftware.org/isinfo.php)이 필요합니다.
+Visual Studio Community 2022에서만 테스트했습니다.
 
 ```bat
 git clone --recursive https://github.com/trgksoft/qASIO.git
 cd qASIO
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build build --target BuildAll
+powershell -ExecutionPolicy Bypass -File Tools\build.ps1
 ```
 
-설치 파일까지 만드는 과정은 [build.yml](.github/workflows/build.yml)을 참고하세요.
+x86과 x64 드라이버를 빌드하고 테스트한 뒤 설치 파일 `InnoSetup\output\Setup_qASIO.exe`를 만듭니다.
+GitHub Actions에서도 같은 스크립트를 사용합니다. Inno Setup 없이 드라이버만 빌드하려면 명령 끝에 `x86`이나 `x64`를 붙이세요.
 
 ## 코드 라이선스 (License)
 
