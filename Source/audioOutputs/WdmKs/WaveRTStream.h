@@ -19,6 +19,8 @@
 #ifndef TRGKASIO_WAVERTSTREAM_H
 #define TRGKASIO_WAVERTSTREAM_H
 
+#include <atomic>
+#include <thread>
 #include "KsRenderDeviceStream.h"
 #include "WaveRTPin.h"
 
@@ -40,10 +42,16 @@ private:
  */
 class WaveRTStream : public KsRenderDeviceStream {
 public:
+    ~WaveRTStream() override { close(); }
     DWORD open(const std::wstring &filterPath, ULONG pinId, const WAVEFORMATEXTENSIBLE &format,
                size_t blockFrames) override;
+    /**
+     * Returns before the pin runs. The driver can signal the first half before
+     * the state change returns, so the caller must be free to wait for it.
+     */
     DWORD start() override;
-    void close() override { _pin.close(); }
+    DWORD startError() const override { return _runError; }
+    void close() override;
     const WAVEFORMATEXTENSIBLE &format() const override { return _format; }
     size_t blockFrames() const override { return _blockFrames; }
     size_t deviceBufferFrames() const override { return 2 * _blockFrames; }
@@ -55,6 +63,8 @@ public:
 
 private:
     WaveRTPin _pin;
+    std::thread _runThread;
+    std::atomic<DWORD> _runError = ERROR_SUCCESS;
     int _next = 0;
     WaveRTClock _clock;
     WAVEFORMATEXTENSIBLE _format{};

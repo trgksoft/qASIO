@@ -82,7 +82,14 @@ DWORD WaveRTStream::start() {
     if (_pin.needsMemoryBarrier()) MemoryBarrier();
     _next = 0;
     _clock = {};
-    return _pin.run();
+    _runError = ERROR_SUCCESS;
+    _runThread = std::thread([this] { _runError = _pin.run(); });
+    return ERROR_SUCCESS;
+}
+
+void WaveRTStream::close() {
+    if (_runThread.joinable()) _runThread.join();
+    _pin.close();
 }
 
 DWORD WaveRTStream::beginWrite(uint8_t *&data, double eventTime) {

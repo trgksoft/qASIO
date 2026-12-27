@@ -30,6 +30,7 @@ namespace {
             wave.Format.wBitsPerSample = 32;
         }
         DWORD start() override { return ERROR_SUCCESS; }
+        DWORD startError() const override { return lateStartError; }
         void close() override {}
         const WAVEFORMATEXTENSIBLE &format() const override { return wave; }
         size_t blockFrames() const override { return 4; }
@@ -56,6 +57,7 @@ namespace {
         double lastEvent = 0;
         int begun = 0, ended = 0;
         bool failBegin = false, failEnd = false;
+        DWORD lateStartError = ERROR_SUCCESS;
     };
 }
 
@@ -125,6 +127,23 @@ TEST_CASE("DirectOutput interleaves stereo into the device buffer", "[directoutp
         REQUIRE(std::vector<int16_t>(device.samples16, device.samples16 + 8) ==
                 std::vector<int16_t>{1, -1, 0, 2, -1, 0, 0, 0});
     }
+}
+
+TEST_CASE("DirectOutput stays off when the start fails after returning", "[directoutput]") {
+    if (!mainlog) mainlog = std::make_unique<spdlog::logger>("test");
+    auto stream = std::make_unique<TestRenderStream>();
+    auto &device = *stream;
+    DirectOutput output(L"test", std::move(stream), 1, 48000);
+    REQUIRE(output.startHostClock());
+    REQUIRE(output.startHostClock());
+    REQUIRE(output.started());
+
+    device.lateStartError = ERROR_GEN_FAILURE;
+    REQUIRE_FALSE(output.startHostClock());
+    REQUIRE_FALSE(output.started());
+    REQUIRE_FALSE(output.needsReopen());
+    // The failure is reported only once.
+    REQUIRE(output.startHostClock());
 }
 
 TEST_CASE("DirectOutput writes one block per device event", "[directoutput]") {

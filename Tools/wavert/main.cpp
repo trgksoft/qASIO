@@ -20,6 +20,7 @@
 // Usage: test_wavert [buffer ms] [seconds] [guard ms] [pin id]
 //        test_wavert list
 //        test_wavert stream <endpoint name part> [half ms] [seconds]
+//        test_wavert start <endpoint name part> [half frames] [runs]
 
 // Only this file defines GUID storage (PKEY_*), so it comes first.
 #include <initguid.h>
@@ -27,7 +28,11 @@
 #include "audioOutputs/WdmKs/WaveRTPin.h"
 #include "audioOutputs/WdmKs/WaveRTStream.h"
 #include "audioOutputs/WdmKs/KsStreamingStream.h"
+#include "logging/logger.h"
+#include "utils/ProAudioThreadRegistration.h"
 #include <memory>
+#include <thread>
+#include <vector>
 #include <Audioclient.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <wrl/client.h>
@@ -241,6 +246,78 @@ namespace {
         stream->close();
         return 0;
     }
+
+    // Times the first notifications against KSSTATE_RUN, playing silence. Runs
+    // alternate between waiting on a separate thread before the call and
+    // waiting on this thread after it returns.
+    int measureStart(IMMDeviceEnumerator *enumerator, const wchar_t *match, size_t halfFrames, int runs) {
+        ComPtr<IMMDeviceCollection> endpoints;
+        UINT count = 0;
+        if (FAILED(enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &endpoints))) return 1;
+        endpoints->GetCount(&count);
+        ComPtr<IMMDevice> endpoint;
+        for (UINT i = 0; i < count && !endpoint; i++) {
+            ComPtr<IMMDevice> candidate;
+            if (SUCCEEDED(endpoints->Item(i, &candidate)) && friendlyName(candidate.Get()).find(match) != std::wstring::npos)
+                endpoint = candidate;
+        }
+        WAVEFORMATEXTENSIBLE format;
+        if (!endpoint || !deviceFormat(endpoint.Get(), &format)) {
+            wprintf(L"No endpoint matches \"%ls\"\n", match);
+            return 1;
+        }
+        wprintf(L"Endpoint: %ls, %lu Hz\n", friendlyName(endpoint.Get()).c_str(), format.Format.nSamplesPerSec);
+        auto pins = findRenderPins(endpoint.Get());
+        LARGE_INTEGER frequency;
+        QueryPerformanceFrequency(&frequency);
+        ProAudioThreadRegistration mmcss(L"[measureStart]");
+
+        for (int run = 0; run < runs; run++) {
+            const bool waitFirst = run % 2 == 0;
+            WaveRTPin pin;
+            if (!openPin(endpoint.Get(), pin, pins, format, -1)) return 1;
+            if (DWORD error = pin.allocateBuffer((ULONG) (2 * halfFrames * format.Format.nBlockAlign))) {
+                wprintf(L"%hs failed: error %lu\n", pin.failedStep(), error);
+                return 1;
+            }
+            memset(pin.buffer(), 0, pin.bufferBytes());
+
+            std::vector<LARGE_INTEGER> times(40);
+            size_t received = 0;
+            auto collect = [&] {
+                while (received < times.size() && WaitForSingleObject(pin.notificationEvent(), 500) == WAIT_OBJECT_0)
+                    QueryPerformanceCounter(&times[received++]);
+            };
+            HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            std::thread waiter;
+            if (waitFirst) {
+                waiter = std::thread([&] {
+                    ProAudioThreadRegistration waiterMmcss(L"[measureStart] waiter");
+                    SetEvent(ready);
+                    collect();
+                });
+                WaitForSingleObject(ready, INFINITE);
+                Sleep(2); // Let the waiter block on the notification event.
+            }
+            LARGE_INTEGER before, after;
+            QueryPerformanceCounter(&before);
+            const DWORD error = pin.run();
+            QueryPerformanceCounter(&after);
+            if (waiter.joinable()) waiter.join();
+            else if (!error) collect();
+            CloseHandle(ready);
+            if (error) {
+                wprintf(L"%hs failed: error %lu\n", pin.failedStep(), error);
+                return 1;
+            }
+            auto ms = [&](const LARGE_INTEGER &t) { return 1000.0 * (t.QuadPart - before.QuadPart) / frequency.QuadPart; };
+            wprintf(L"RUN %ls half %lu returned %.3f events", waitFirst ? L"waiter" : L"after ",
+                    pin.bufferBytes() / format.Format.nBlockAlign / 2, ms(after));
+            for (size_t i = 0; i < received; i++) wprintf(L" %.3f", ms(times[i]));
+            wprintf(L"\n");
+        }
+        return 0;
+    }
 }
 
 int wmain(int argc, wchar_t **argv) {
@@ -264,6 +341,15 @@ int wmain(int argc, wchar_t **argv) {
         if (argc > 2 && wcscmp(argv[1], L"stream") == 0) {
             int result = runRenderDeviceStream(enumerator.Get(), argv[2], argc > 3 ? _wtof(argv[3]) : 2,
                                        argc > 4 ? _wtof(argv[4]) : 3);
+            CoUninitialize();
+            return result;
+        }
+
+        // test_wavert start <endpoint name part> [half frames] [runs]
+        if (argc > 2 && wcscmp(argv[1], L"start") == 0) {
+            if (!mainlog) mainlog = std::make_unique<spdlog::logger>("test");
+            int result = measureStart(enumerator.Get(), argv[2], argc > 3 ? _wtoi(argv[3]) : 64,
+                                      argc > 4 ? _wtoi(argv[4]) : 20);
             CoUninitialize();
             return result;
         }

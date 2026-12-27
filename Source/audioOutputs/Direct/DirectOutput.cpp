@@ -32,16 +32,22 @@ DirectOutput::DirectOutput(std::wstring deviceId, std::unique_ptr<RenderDeviceSt
 
 bool DirectOutput::startHostClock() {
     ZoneScoped;
-    if (_startCalled) return true;
-    _startCalled = true;
-    // Reopening wouldn't help a stream that doesn't start, so it stays off.
-    if (DWORD error = _stream->start()) {
-        mainlog->error(L"{} {}: {} failed ({})", _deviceId, _stream->name(),
-                       utf8_to_wstring(_stream->failedStep()), error);
-        return false;
+    if (_startCalled) {
+        if (!_started) return true;
+        DWORD error = _stream->startError();
+        return error ? startFailed(error) : true;
     }
+    _startCalled = true;
+    if (DWORD error = _stream->start()) return startFailed(error);
     _started = true;
     return true;
+}
+
+bool DirectOutput::startFailed(DWORD error) {
+    mainlog->error(L"{} {}: {} failed ({})", _deviceId, _stream->name(),
+                   utf8_to_wstring(_stream->failedStep()), error);
+    _started = false;
+    return false;
 }
 
 DirectOutput::~DirectOutput() {

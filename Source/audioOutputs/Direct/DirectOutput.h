@@ -59,6 +59,8 @@ public:
     bool needsReopen() const override { return _reopenRequested; }
 
 private:
+    // Reopening wouldn't help a stream that doesn't start, so it stays off.
+    bool startFailed(DWORD error);
     // Stops and asks to be reopened.
     void stopForReopen();
     DWORD writeBlock(const std::vector<std::vector<int32_t>> &buffer);

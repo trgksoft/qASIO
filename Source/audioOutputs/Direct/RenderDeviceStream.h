@@ -30,6 +30,9 @@ public:
 
     virtual DWORD start() = 0;
 
+    /** Error from a start that was still going on when start() returned. */
+    virtual DWORD startError() const { return ERROR_SUCCESS; }
+
     virtual void close() = 0;
 
     virtual const WAVEFORMATEXTENSIBLE &format() const = 0;

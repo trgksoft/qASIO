@@ -77,9 +77,10 @@ public:
   /**
    * Starts an output that drives the host's callbacks. Called by the poll
    * thread whenever it holds the graph, so the device doesn't play ahead of the
-   * thread that answers its events; calls after the first do nothing. Other
-   * outputs start when they open.
-   * @return false if this call failed to start the output, which stays off
+   * thread that answers its events; calls after the first only check whether
+   * the start failed later. Other outputs start when they open.
+   * @return false if the start turned out to have failed, reported once; the
+   *         output stays off
    */
   virtual bool startHostClock() { return true; }
 
