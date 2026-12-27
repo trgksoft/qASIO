@@ -18,6 +18,7 @@
 
 #include "catch.hpp"
 #include "PrefWindow.h"
+#include "utils/dpiRaii.h"
 #include "utils/w32StringGetter.h"
 #include <fstream>
 
@@ -43,6 +44,25 @@ TEST_CASE("qASIO settings are independent of trgkASIO", "[prefgui]") {
         auto note = findControl(window.hWnd, IDC_SETTINGS_FILE_NOTE);
         REQUIRE(IsWindowVisible(note));
         REQUIRE(getWndText(note) == getResourceString(g_hInstDLL, IDS_SETTINGS_FILE_NOTE));
+        REQUIRE(getWndText(note).find(L"trgkASIO") != std::wstring::npos);
+
+        DpiRAII dpiContext;
+        auto icon = findControl(window.hWnd, IDC_SETTINGS_FILE_ICON);
+        for (int dpi: {96, 144}) {
+            RECT rect{};
+            GetWindowRect(window.hWnd, &rect);
+            SendMessage(window.hWnd, WM_DPICHANGED, MAKELONG(dpi, dpi), (LPARAM) &rect);
+            GetClientRect(icon, &rect);
+            ICONINFO info{};
+            REQUIRE(GetIconInfo((HICON) SendMessage(icon, STM_GETICON, 0, 0), &info));
+            BITMAP bitmap{};
+            GetObject(info.hbmColor, sizeof(bitmap), &bitmap);
+            DeleteObject(info.hbmColor);
+            DeleteObject(info.hbmMask);
+            REQUIRE(rect.right == MulDiv(20, dpi, 96));
+            REQUIRE(bitmap.bmWidth == rect.right);
+            REQUIRE(bitmap.bmHeight == rect.bottom);
+        }
         REQUIRE(comboSelection(window.hWnd, IDC_MAIN_OUTPUT) == 0);
         REQUIRE(window.save()->deviceIdList.front() == L"(default device)");
         REQUIRE(fs::exists(settingsPath()));

@@ -33,6 +33,7 @@
 #define IDC_LOOPBACK_VOLUME                     41000
 #define IDC_MUTE_ON_START                       41001
 #define IDC_SETTINGS_FILE_NOTE                  41002
+#define IDC_SETTINGS_FILE_ICON                  41003
 
 // Strings
 #define IDS_MENU                                40000

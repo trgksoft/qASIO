@@ -56,10 +56,7 @@ namespace {
                 DialogLayout::Options icon, text;
                 icon.width = icon.height = 20;
                 text.fill = true;
-                auto info = layout().control(row, -1, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
-                auto size = layout().scale(icon.width);
-                auto image = LoadImageW(nullptr, IDI_INFORMATION, IMAGE_ICON, size, size, LR_SHARED);
-                SendMessage(info, STM_SETICON, (WPARAM) image, 0);
+                layout().control(row, IDC_SETTINGS_FILE_ICON, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
                 layout().note(row, str(IDS_SETTINGS_FILE_NOTE), text, IDC_SETTINGS_FILE_NOTE);
             }
 
@@ -108,6 +105,13 @@ namespace {
             layout().setPixelSize(_hTab, tabSize);
             auto width = tabSize.cx + 2 * layout().margin();
             resizeClient(width, layout().arrange(width));
+            if (auto info = item(IDC_SETTINGS_FILE_ICON)) {
+                // A shared system icon can be larger than the control at this DPI.
+                RECT bounds{};
+                GetClientRect(info, &bounds);
+                auto image = CopyImage(LoadIconW(nullptr, IDI_INFORMATION), IMAGE_ICON, bounds.right, bounds.bottom, 0);
+                setInfoIcon(info, static_cast<HICON>(image));
+            }
 
             GetWindowRect(_hTab, &rect);
             MapWindowPoints(nullptr, hWnd(), (POINT *) &rect, 2);
@@ -133,10 +137,16 @@ namespace {
         }
 
         void onDestroy() override {
+            if (auto info = item(IDC_SETTINGS_FILE_ICON)) setInfoIcon(info, nullptr);
             if (_hWndOwner) SendMessage(_hWndOwner, WM_USER_REMOVEDLG, 0, (LPARAM) hWnd());
         }
 
     private:
+        static void setInfoIcon(HWND info, HICON image) {
+            auto old = (HICON) SendMessage(info, STM_SETICON, (WPARAM) image, 0);
+            if (old) DestroyIcon(old);
+        }
+
         void showPage(int index) {
             TabCtrl_SetCurSel(_hTab, index);
             for (int i = 0; i < (int) std::size(_pages); i++) {
