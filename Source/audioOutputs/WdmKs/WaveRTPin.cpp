@@ -122,14 +122,6 @@ void WaveRTPin::close() {
     _state = KSSTATE_STOP;
 }
 
-DWORD WaveRTPin::packetCount(ULONG &count) const {
-    KSPROPERTY request{KSPROPSETID_RtAudio, KSPROPERTY_RTAUDIO_PACKETCOUNT, KSPROPERTY_TYPE_GET};
-    ULONG returned = 0;
-    DWORD error = ksIoctl(_pin, IOCTL_KS_PROPERTY, &request, sizeof(request), &count, sizeof(count), &returned);
-    if (error) return error;
-    return returned == sizeof(count) ? ERROR_SUCCESS : ERROR_INVALID_DATA;
-}
-
 bool WaveRTPin::position(ULONG *offset) {
     if (_positionRegister) {
         *offset = *_positionRegister % _buffer.ActualBufferSize;
