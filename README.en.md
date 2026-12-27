@@ -16,12 +16,12 @@ To change the language, use the `Language` list above the tabs. Click `OK`, then
 
 ## Installation
 
-1. Download `Setup_trgkASIO.exe` from [Releases](https://github.com/phu54321/trgkASIO/releases/).
+1. Download `Setup_trgkASIO.exe` from [Releases](https://github.com/trgksoft/trgkASIO/releases/).
 2. Run the installer. You'll need administrator privileges.
 
 > [!NOTE]
-> If you're concerned about [antivirus warnings](https://github.com/phu54321/trgkASIO/issues/3), you can [build from source](#building)
-> or download the installer directly from [GitHub Actions](https://github.com/phu54321/trgkASIO/actions/workflows/build.yml?query=branch%3Amaster).
+> If you're concerned about [antivirus warnings](https://github.com/trgksoft/trgkASIO/issues/3), you can [build from source](#building)
+> or download the installer directly from [GitHub Actions](https://github.com/trgksoft/trgkASIO/actions/workflows/build.yml?query=branch%3Amaster).
 > Sign in to GitHub, open a successful build, and download `trgkASIO-installer` under `Artifacts`.
 > This is the same installer published on the Releases page.
 
@@ -114,7 +114,7 @@ If an app is set to use a specific device, it won't switch automatically. Set it
 | --- | --- |
 | Audio cuts out or sounds distorted | [Reset the output](#output-reset). If the problem persists, increase the buffer size. |
 | No audio | Increase the buffer size or try a different `Main output connection` setting. |
-| Audio plays briefly, then stops | Open an [issue](https://github.com/phu54321/trgkASIO/issues) and include the name of your ASIO app. |
+| Audio plays briefly, then stops | Open an [issue](https://github.com/trgksoft/trgkASIO/issues) and include the name of your ASIO app. |
 | The recording is silent | Check that your recording device is listed under `Additional outputs` and that [OBS is set to capture the same device](#obs-recording). |
 | Other apps are silent | Follow the steps for [mixing in audio from other apps](#other-programs). |
 
@@ -133,14 +133,14 @@ Playback will pause briefly during the reset.
 - I've tested trgkASIO primarily with USB DACs, including Apple's USB-C to 3.5 mm adapter.
 - Some built-in sound cards may still have too much latency for rhythm games. That was my experience with Realtek Audio.
 
-If you run into problems with a particular device, please [open an issue](https://github.com/phu54321/trgkASIO/issues).
+If you run into problems with a particular device, please [open an issue](https://github.com/trgksoft/trgkASIO/issues).
 
 ## Reporting bugs
 
 1. In the settings window, open the `Advanced` tab and set `Log level` to `trace`.
 2. Restart your ASIO app and reproduce the problem.
 3. On the `Advanced` tab, click `Open log folder` and locate `trgkASIO.log`.
-4. Open an [issue](https://github.com/phu54321/trgkASIO/issues), attach the log file, and tell me which audio device and ASIO app you're using.
+4. Open an [issue](https://github.com/trgksoft/trgkASIO/issues), attach the log file, and tell me which audio device and ASIO app you're using.
 
 Feel free to open issues in English or Korean! :)
 This is a hobby project, so I can't promise a timeline for fixes.
@@ -154,7 +154,7 @@ The [settings reference](docs/settings.md) covers all configuration options, mai
 Clone the repository with its submodules and build it with CMake. I've only tested the build with Visual Studio Community 2022.
 
 ```bat
-git clone --recursive https://github.com/phu54321/trgkASIO.git
+git clone --recursive https://github.com/trgksoft/trgkASIO.git
 cd trgkASIO
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build --target BuildAll

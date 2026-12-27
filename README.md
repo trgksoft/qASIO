@@ -13,12 +13,12 @@ trgkASIO는 Windows용 가상 ASIO 드라이버입니다. 리듬 게임처럼 AS
 
 ## 설치
 
-1. [Releases](https://github.com/phu54321/trgkASIO/releases/)에서 `Setup_trgkASIO.exe`를 받습니다.
+1. [Releases](https://github.com/trgksoft/trgkASIO/releases/)에서 `Setup_trgkASIO.exe`를 받습니다.
 2. 내려받은 파일을 실행해 설치합니다. 설치하려면 관리자 권한이 필요합니다.
 
 > [!NOTE]
-> [백신 경고](https://github.com/phu54321/trgkASIO/issues/3)가 신경 쓰인다면 [직접 빌드](#빌드)하거나
-> [GitHub Actions](https://github.com/phu54321/trgkASIO/actions/workflows/build.yml?query=branch%3Amaster)에서 설치 파일을 받으세요.
+> [백신 경고](https://github.com/trgksoft/trgkASIO/issues/3)가 신경 쓰인다면 [직접 빌드](#빌드)하거나
+> [GitHub Actions](https://github.com/trgksoft/trgkASIO/actions/workflows/build.yml?query=branch%3Amaster)에서 설치 파일을 받으세요.
 > GitHub에 로그인한 뒤 성공한 빌드를 열고 `Artifacts`에서 `trgkASIO-installer`를 선택하면 됩니다.
 > Releases에 올라오는 설치 파일도 같은 빌드 결과물입니다.
 
@@ -113,7 +113,7 @@ ASIO 프로그램을 종료하면 Windows 기본 출력 장치는 원래대로 �
 | --- | --- |
 | 소리가 끊기거나 이상하게 들림 | [출력 리셋](#output-reset)을 해 보세요. 문제가 반복되면 버퍼 크기를 키워 보세요. |
 | 소리가 전혀 나지 않음 | 버퍼 크기를 키우거나 `메인 출력 연결 방식`을 바꿔 보세요. |
-| 처음에만 소리가 잠깐 나다가 멈춤 | 사용 중인 ASIO 프로그램 이름과 함께 [이슈](https://github.com/phu54321/trgkASIO/issues)를 남겨 주세요. |
+| 처음에만 소리가 잠깐 나다가 멈춤 | 사용 중인 ASIO 프로그램 이름과 함께 [이슈](https://github.com/trgksoft/trgkASIO/issues)를 남겨 주세요. |
 | 소리가 녹음되지 않음 | `추가 출력 장치`에 녹음용 장치를 추가했는지, [OBS에서도 같은 장치를 선택했는지](#obs-recording) 확인하세요. |
 | 다른 프로그램 소리가 들리지 않음 | [다른 프로그램 소리 함께 듣기](#other-programs)를 참고해 설정하세요. |
 
@@ -132,14 +132,14 @@ ASIO 프로그램을 종료하면 Windows 기본 출력 장치는 원래대로 �
 - 호환성 테스트는 애플 USB-C - 3.5mm 어댑터 같은 USB DAC를 중심으로 진행했습니다.
 - 내장 사운드 카드에서는 지연이 충분히 줄어들지 않을 수 있습니다. Realtek Audio를 테스트했을 때도 그랬습니다.
 
-사용 중인 장치에서 문제가 생기면 [이슈](https://github.com/phu54321/trgkASIO/issues)로 알려 주세요.
+사용 중인 장치에서 문제가 생기면 [이슈](https://github.com/trgksoft/trgkASIO/issues)로 알려 주세요.
 
 ## 버그 제보
 
 1. 설정 창의 고급 탭에서 `로그 수준`을 `trace`로 바꿉니다.
 2. ASIO 프로그램을 다시 실행하고 문제를 재현합니다.
 3. 고급 탭에서 `로그 폴더 열기`를 눌러 `trgkASIO.log`를 찾습니다.
-4. [이슈](https://github.com/phu54321/trgkASIO/issues)에 로그 파일을 첨부하고 사용 중인 장치와 ASIO 프로그램의 이름을 적어 주세요.
+4. [이슈](https://github.com/trgksoft/trgkASIO/issues)에 로그 파일을 첨부하고 사용 중인 장치와 ASIO 프로그램의 이름을 적어 주세요.
 
 이슈는 언제든 편하게 남겨 주세요 :) 취미로 개발하는 프로젝트라 수정 시점을 미리 약속드리기는 어렵습니다.
 
@@ -152,7 +152,7 @@ ASIO 프로그램을 종료하면 Windows 기본 출력 장치는 원래대로 �
 서브모듈까지 받은 뒤 CMake로 빌드합니다. Visual Studio Community 2022에서만 테스트했습니다.
 
 ```bat
-git clone --recursive https://github.com/phu54321/trgkASIO.git
+git clone --recursive https://github.com/trgksoft/trgkASIO.git
 cd trgkASIO
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build --target BuildAll
