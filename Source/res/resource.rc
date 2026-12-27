@@ -299,8 +299,8 @@ IDI_MAINICON       ICON           "icon.ico"
 //
 LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 VS_VERSION_INFO VERSIONINFO
-    FILEVERSION     26,12,22,615
-    PRODUCTVERSION  26,12,22,615
+    FILEVERSION     26,12,27,938
+    PRODUCTVERSION  26,12,27,938
     FILEOS          VOS__WINDOWS32
     FILETYPE        VFT_DLL
     FILESUBTYPE     VFT2_UNKNOWN
@@ -312,10 +312,10 @@ VS_VERSION_INFO VERSIONINFO
         BLOCK "040904B0"
         {
             VALUE "FileDescription", "qASIO ASIO Driver"
-            VALUE "FileVersion", "26.12.22.615"
+            VALUE "FileVersion", "26.12.27.938"
             VALUE "LegalCopyright", "GPL v3, Hyunwoo Park, original by Lev Minkovsky"
             VALUE "ProductName", "qASIO Universal ASIO Driver"
-            VALUE "ProductVersion", "26.12.22.615"
+            VALUE "ProductVersion", "26.12.27.938"
         }
     }
     BLOCK "VarFileInfo"
