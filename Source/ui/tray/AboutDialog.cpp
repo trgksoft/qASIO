@@ -90,7 +90,7 @@ void AboutDialog::arrange() {
 void AboutDialog::onCommand(int id, int code) {
     if (id == IDCANCEL) close(false);
     else if (id == IDB_GITHUB && code == BN_CLICKED) {
-        ShellExecuteW(hWnd(), L"open", L"http://github.com/trgksoft/trgkASIO", nullptr, nullptr, SW_SHOW);
+        ShellExecuteW(hWnd(), L"open", L"https://github.com/trgksoft/qASIO", nullptr, nullptr, SW_SHOW);
     }
 }
 
