@@ -34,6 +34,8 @@
 #define IDC_MUTE_ON_START                       41001
 #define IDC_SETTINGS_FILE_NOTE                  41002
 #define IDC_SETTINGS_FILE_ICON                  41003
+#define IDC_UPDATE_ICON                         41004
+#define IDB_RELEASE                             41005
 
 // Strings
 #define IDS_MENU                                40000
@@ -112,3 +114,4 @@
 #define IDS_NOTIFY_EXTRA_STOPPED                40073
 #define IDS_SETTINGS_FILE_NOTE                  40074
 #define IDS_UPDATE_AVAILABLE                    40075
+#define IDS_VIEW_RELEASE                        40076

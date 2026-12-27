@@ -49,6 +49,20 @@ TEST_CASE("DialogLayout stacks a column inside the margin", "[layout]") {
     REQUIRE((b.left == 30 && b.top == 68 && b.right == 290 && b.bottom == 98));
 }
 
+TEST_CASE("An empty notice row takes no space until populated", "[layout]") {
+    TestWindow window;
+    DialogLayout layout(window.hWnd);
+    layout.setDpi(96);
+    auto notice = layout.row(DialogLayout::kRoot, {});
+    auto content = layout.listBox(DialogLayout::kRoot, 1, {8, 0, false, 0, 50});
+    REQUIRE(layout.arrange(300) == 50);
+    REQUIRE(window.rectOf(content).top == 0);
+
+    layout.control(notice, 2, WC_STATICW, 0, {0, 0, false, 20, 20});
+    REQUIRE(layout.arrange(300) == 20 + 8 + 50);
+    REQUIRE(window.rectOf(content).top == 28);
+}
+
 TEST_CASE("DialogLayout gives the rest of a row to the filling item", "[layout]") {
     TestWindow window;
     DialogLayout layout(window.hWnd);

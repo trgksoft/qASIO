@@ -203,11 +203,15 @@ int DialogLayout::arrange(int width) {
     lay_reserve_items_capacity(&ctx, (lay_id) _items.size());
 
     std::vector<int> childCount(_items.size());
+    // A row reserved for a notice may still be empty. Don't give it a gap.
+    std::vector<bool> hasChildren(_items.size());
+    for (const auto &item : _items) hasChildren[item.parent] = true;
     for (size_t i = 0; i < _items.size(); i++) {
         const auto &item = _items[i];
         const auto &options = item.options;
         // Item IDs count up from 0, so they equal the indices.
         auto id = lay_item(&ctx);
+        if (item.kind == Kind::Row && !hasChildren[i]) continue;
 
         if (item.kind == Kind::Row) lay_set_contain(&ctx, id, LAY_ROW | LAY_START);
         if (item.kind == Kind::Column) lay_set_contain(&ctx, id, LAY_COLUMN | LAY_START);

@@ -26,6 +26,7 @@ public:
     using LayoutDialog::LayoutDialog;
 
 private:
+    DialogLayout::Node _updateRow = DialogLayout::kRoot;
     void build() override;
     void arrange() override;
     void onCommand(int id, int code) override;

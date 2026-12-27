@@ -19,6 +19,8 @@
 
 #include "AboutDialog.h"
 #include "MessageWindow.h"
+#include "ui/UpdateNotice.h"
+#include "ui/VisualStyles.h"
 #include "res/ResourceLoad.h"
 #include "res/resource.h"
 #include "utils/utf8convert.h"
@@ -45,6 +47,8 @@ namespace {
 
 void AboutDialog::build() {
     SetWindowTextW(hWnd(), L"About qASIO");
+    _updateRow = layout().row(DialogLayout::kRoot, {});
+    addUpdateNotice(*this, _updateRow);
     auto row = layout().row(DialogLayout::kRoot, {});
     DialogLayout::Options column;
     column.width = 240;
@@ -80,6 +84,10 @@ void AboutDialog::build() {
 void AboutDialog::arrange() {
     int width = layout().scale(740);
     resizeClient(width, layout().arrange(width));
+    if (auto icon = item(IDC_UPDATE_ICON)) {
+        int size = layout().scale(20);
+        setLogo(icon, IMAGE_ICON, CopyImage(LoadIconW(nullptr, IDI_INFORMATION), IMAGE_ICON, size, size, 0));
+    }
     for (auto logo: {kProductLogo, kAsioLogo}) {
         auto image = LoadImage(_hInstance, MAKEINTRESOURCE(logo.id), logo.type,
                                layout().scale(logo.width), layout().scale(logo.height), 0);
@@ -89,12 +97,20 @@ void AboutDialog::arrange() {
 
 void AboutDialog::onCommand(int id, int code) {
     if (id == IDCANCEL) close(false);
+    else if (id == UPDATE_READY) {
+        VisualStylesRAII styles(_hInstance);
+        if (addUpdateNotice(*this, _updateRow)) arrange();
+    }
+    else if (id == IDB_RELEASE && code == BN_CLICKED) {
+        PostMessage(GetParent(hWnd()), WM_COMMAND, MENU_UPDATE, 0);
+    }
     else if (id == IDB_GITHUB && code == BN_CLICKED) {
         ShellExecuteW(hWnd(), L"open", L"https://github.com/trgksoft/qASIO", nullptr, nullptr, SW_SHOW);
     }
 }
 
 void AboutDialog::onDestroy() {
+    if (auto icon = item(IDC_UPDATE_ICON)) setLogo(icon, IMAGE_ICON, nullptr);
     for (auto logo: {kProductLogo, kAsioLogo}) setLogo(item(logo.id), logo.type, nullptr);
     if (auto owner = GetParent(hWnd())) SendMessage(owner, WM_USER_REMOVEDLG, 0, (LPARAM) hWnd());
 }

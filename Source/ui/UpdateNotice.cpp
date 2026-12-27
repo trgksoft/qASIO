@@ -16,6 +16,13 @@ namespace {
     bool ready() {
         return version.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
     }
+
+    // Only check the local future while a dialog is open and the request is pending.
+    void CALLBACK onTimer(HWND dialog, UINT, UINT_PTR id, DWORD) {
+        if (!ready()) return;
+        KillTimer(dialog, id);
+        SendMessageW(dialog, WM_COMMAND, UPDATE_READY, 0);
+    }
 }
 
 void startUpdateCheck() {
@@ -33,4 +40,23 @@ void startUpdateCheck() {
 
 std::wstring availableUpdate() {
     return ready() ? version.get() : std::wstring{};
+}
+
+bool addUpdateNotice(LayoutDialog &dialog, DialogLayout::Node row) {
+    if (!ready()) {
+        SetTimer(dialog.hWnd(), UPDATE_READY, 200, onTimer);
+        return false;
+    }
+
+    auto &update = version.get();
+    if (update.empty() || dialog.item(IDC_UPDATE_ICON)) return false;
+    auto &layout = dialog.layout();
+    auto instance = reinterpret_cast<HINSTANCE>(GetWindowLongPtr(dialog.hWnd(), GWLP_HINSTANCE));
+    DialogLayout::Options icon, text;
+    icon.width = icon.height = 20;
+    text.fill = true;
+    layout.control(row, IDC_UPDATE_ICON, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
+    layout.note(row, getResourceString(instance, IDS_UPDATE_AVAILABLE) + L"  " + update, text);
+    layout.button(row, IDB_RELEASE, getResourceString(instance, IDS_VIEW_RELEASE), {});
+    return true;
 }
