@@ -117,7 +117,7 @@ bool RunningState::processBlock(OutputGraph *graph, bool sameBlock, PollClock &p
             if (!_hostSync.waitOutputReady()) return false;
             hostTime = _host.readBuffer(_outputBuffer);
         }
-        _hostSync.clearOutputReady();
+        _hostSync.clearOutputReady(_currentOutputFrame);
         pollClock.pollStarted();
         _host.switchBuffer();
         if (sameBlock) {
@@ -137,6 +137,8 @@ bool RunningState::processBlock(OutputGraph *graph, bool sameBlock, PollClock &p
     if (graph) {
         ZoneScopedN("[RunningState::processBlock] Pushing outputs");
         graph->pushSamples(_outputBuffer, hostTime);
+    } else {
+        mainlog->trace("[RunningState] reset dropped frame={} frames={}", _currentOutputFrame, _config.bufferSize);
     }
     _currentOutputFrame += _config.bufferSize;
     return true;
@@ -161,6 +163,7 @@ void RunningState::threadProc() {
         if (_resetter.applyIfDone(_graph)) {
             updateTrayTooltip(*_graph, std::nullopt);
             latency.reset(_currentOutputFrame);
+            pollWait.resetOutput();
             pollClock.resetOutput();
         }
         // The host's blocks are dropped until the new graph arrives.
@@ -190,7 +193,13 @@ void RunningState::threadProc() {
         if (_hostSync.stopRequested()) break;
         if (pollClock.shouldPoll()) {
             pollInputCounter.tick();
-            if (!processBlock(graph, hostClock != nullptr, pollClock)) break;
+            const auto frame = _currentOutputFrame;
+            mainlog->trace("[RunningState] block begin frame={} sameBlock={}", frame, hostClock != nullptr);
+            const double start = accurateTime();
+            const bool completed = processBlock(graph, hostClock != nullptr, pollClock);
+            mainlog->trace("[RunningState] block end frame={} completed={} elapsed={:.3f}ms",
+                           frame, completed, (accurateTime() - start) * 1000);
+            if (!completed) break;
             if (mainOutput) latency.logBufferLatency(*mainOutput, _currentOutputFrame);
         }
 

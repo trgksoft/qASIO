@@ -17,16 +17,22 @@
 //
 
 #include "HostSync.h"
+#include "logging/logger.h"
 #include "utils/AutoResetEvent.h"
 
 HostSync::HostSync(AutoResetEvent &wakeEvent) : _wakeEvent(wakeEvent) {}
 
 void HostSync::signalOutputReady() {
+    bool alreadyReady;
+    int64_t frame;
     {
         std::lock_guard lock(_lock);
+        alreadyReady = _outputReady;
+        frame = _switchFrame;
         _outputReady = true;
     }
     _wakeEvent.signal();
+    mainlog->trace("[HostSync] outputReady signalled switchFrame={} alreadyReady={}", frame, alreadyReady);
 }
 
 void HostSync::signalStop() {
@@ -42,9 +48,13 @@ bool HostSync::stopRequested() const {
     return _stop;
 }
 
-void HostSync::clearOutputReady() {
-    std::lock_guard lock(_lock);
-    _outputReady = false;
+void HostSync::clearOutputReady(int64_t switchFrame) {
+    {
+        std::lock_guard lock(_lock);
+        _switchFrame = switchFrame;
+        _outputReady = false;
+    }
+    mainlog->trace("[HostSync] clearOutputReady switchFrame={}", switchFrame);
 }
 
 bool HostSync::waitOutputReady() {
@@ -53,11 +63,18 @@ bool HostSync::waitOutputReady() {
     // till now, for 2+ years. While this issue is purely hypothetical
     // now, might wanna consider if such cases could be a problem, as
     // missing outputReady can cause playback to stall entirely.
+    mainlog->trace("[HostSync] waitOutputReady begin");
+    const double start = accurateTime();
     std::unique_lock lock(_lock);
     while (!_outputReady && !_stop) {
         lock.unlock();
         _wakeEvent.wait_for(1);
         lock.lock();
     }
-    return !_stop;
+    const bool ready = !_stop;
+    const auto frame = _switchFrame;
+    lock.unlock();
+    mainlog->trace("[HostSync] waitOutputReady end switchFrame={} reason={} elapsed={:.3f}ms",
+                   frame, ready ? "ready" : "stop", (accurateTime() - start) * 1000);
+    return ready;
 }

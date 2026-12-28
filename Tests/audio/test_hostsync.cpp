@@ -17,14 +17,46 @@
 //
 
 #include "catch.hpp"
+#include "logging/logger.h"
 #include "stream/HostSync.h"
 #include "utils/AutoResetEvent.h"
+#include <spdlog/sinks/ostream_sink.h>
+#include <sstream>
 
 #include <atomic>
 #include <chrono>
 #include <thread>
 
 using namespace std::chrono_literals;
+
+TEST_CASE("HostSync traces duplicate outputReady signals and the wait result", "[HostSync]") {
+    AutoResetEvent wakeEvent;
+    HostSync sync(wakeEvent);
+    std::ostringstream messages;
+    auto logger = std::make_unique<spdlog::logger>("test", std::make_shared<spdlog::sinks::ostream_sink_mt>(messages));
+    logger->set_level(spdlog::level::trace);
+    mainlog.swap(logger);
+    sync.clearOutputReady(64);
+    sync.signalOutputReady();
+    sync.signalOutputReady();
+    sync.waitOutputReady();
+    sync.clearOutputReady(128);
+    sync.signalStop();
+    sync.waitOutputReady();
+    mainlog.swap(logger);
+
+    const auto log = messages.str();
+    auto first = log.find("outputReady signalled switchFrame=64 alreadyReady=false");
+    auto duplicate = log.find("outputReady signalled switchFrame=64 alreadyReady=true");
+    auto wait = log.find("waitOutputReady begin");
+    auto ready = log.find("waitOutputReady end switchFrame=64 reason=ready elapsed=");
+    auto stop = log.find("waitOutputReady end switchFrame=128 reason=stop elapsed=");
+    REQUIRE(first < duplicate);
+    REQUIRE(duplicate < wait);
+    REQUIRE(wait < ready);
+    REQUIRE(ready < stop);
+    REQUIRE(stop != std::string::npos);
+}
 
 TEST_CASE("HostSync keeps outputReady until it is cleared", "[HostSync]") {
     AutoResetEvent wakeEvent;

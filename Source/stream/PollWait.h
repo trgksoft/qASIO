@@ -20,6 +20,7 @@
 
 #include <Windows.h>
 #include <memory>
+#include <optional>
 
 class AudioOutput;
 class AutoResetEvent;
@@ -33,8 +34,10 @@ public:
 
     void waitForOutputEvent(PollClock &clock, AudioOutput &output, HANDLE event);
     void waitForTimer(const PollClock &clock);
+    void resetOutput() { _lastEvent.reset(); }
 
 private:
     AutoResetEvent &_wakeEvent;
     std::shared_ptr<void> _timer;
+    std::optional<double> _lastEvent;
 };

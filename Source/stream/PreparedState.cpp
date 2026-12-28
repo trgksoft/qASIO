@@ -119,6 +119,7 @@ bool PreparedState::stop() {
 void PreparedState::outputReady() {
     std::lock_guard lock(_runningLock);
     if (_runningState) _runningState->signalOutputReady();
+    else mainlog->trace("[ASIO] outputReady ignored, stream not running");
 }
 
 bool PreparedState::openSettings() {
@@ -150,7 +151,10 @@ void PreparedState::bufferSwitch(long doubleBufferIndex, ASIOBool directProcess)
         toNanoSeconds(_lastSwitchTime, &_theSystemTime);
     }
     // Not under _positionLock: hosts may call getSamplePosition from this callback.
+    const double start = accurateTime();
     _callbacks->bufferSwitch(doubleBufferIndex, directProcess);
+    mainlog->trace("[PreparedState] bufferSwitch({}) returned in {:.3f}ms",
+                   doubleBufferIndex, (accurateTime() - start) * 1000);
 }
 
 double PreparedState::readBuffer(std::vector<std::vector<int32_t>> &out) {

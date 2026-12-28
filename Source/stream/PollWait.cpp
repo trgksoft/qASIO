@@ -46,14 +46,28 @@ void PollWait::waitForOutputEvent(PollClock &clock, AudioOutput &output, HANDLE 
     auto waitMs = (DWORD) std::clamp(std::ceil((deadline - accurateTime()) * 1000), 0.0, 1000.0);
     // Other outputs signal _wakeEvent too, which only wakes the loop.
     HANDLE handles[2] = {event, _wakeEvent.handle()};
-    if (WaitForMultipleObjects(2, handles, FALSE, waitMs) == WAIT_OBJECT_0) {
+    const DWORD result = WaitForMultipleObjects(2, handles, FALSE, waitMs);
+    if (result == WAIT_OBJECT_0) {
         if (clock.stalled())
             mainlog->info("[PollWait] Main output events are back");
         const bool needsCallback = output.hostClockTick();
-        clock.outputEvent(accurateTime(), needsCallback);
-    } else if (double silence = clock.checkOutputTimeout(accurateTime()); silence > 0) {
-        mainlog->warn("[PollWait] No main output event for {:.1f}ms, "
-                      "calling the host on the timer", silence * 1000);
+        const double now = accurateTime();
+        clock.outputEvent(now, needsCallback);
+        if (_lastEvent)
+            mainlog->trace("[PollWait] device event interval={:.3f}ms needsCallback={}",
+                           (now - *_lastEvent) * 1000, needsCallback);
+        else
+            mainlog->trace("[PollWait] first device event needsCallback={}", needsCallback);
+        _lastEvent = now;
+    } else {
+        const double now = accurateTime();
+        const double silence = clock.checkOutputTimeout(now);
+        mainlog->trace("[PollWait] output wait reason={} result={} shouldPoll={}",
+                       result == WAIT_OBJECT_0 + 1 ? "wake" : result == WAIT_TIMEOUT ? "timeout" : "error",
+                       result, clock.shouldPoll());
+        if (silence > 0)
+            mainlog->warn("[PollWait] No main output event for {:.1f}ms, "
+                          "calling the host on the timer", silence * 1000);
     }
 }
 
@@ -61,12 +75,19 @@ void PollWait::waitForTimer(const PollClock &clock) {
     // Relative due time in 100ns units; zero would mean an absolute time.
     LARGE_INTEGER due;
     due.QuadPart = -(LONGLONG) ((clock.nextPollTime() - accurateTime()) * 1e7);
-    if (due.QuadPart >= 0) return;
+    if (due.QuadPart >= 0) {
+        mainlog->trace("[PollWait] timer already due");
+        return;
+    }
 
     if (_timer && SetWaitableTimer(_timer.get(), &due, 0, nullptr, nullptr, FALSE)) {
         HANDLE handles[2] = {_wakeEvent.handle(), _timer.get()};
-        WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+        const DWORD result = WaitForMultipleObjects(2, handles, FALSE, INFINITE);
+        mainlog->trace("[PollWait] timer wait reason={} result={}",
+                       result == WAIT_OBJECT_0 ? "wake" : result == WAIT_OBJECT_0 + 1 ? "timer" : "error", result);
     } else {
-        _wakeEvent.wait_for(1);
+        const DWORD result = _wakeEvent.wait_for(1);
+        mainlog->trace("[PollWait] fallback wait reason={} result={}",
+                       result == WAIT_OBJECT_0 ? "wake" : result == WAIT_TIMEOUT ? "timeout" : "error", result);
     }
 }

@@ -17,6 +17,7 @@
 //
 
 #include "PollClock.h"
+#include "logging/logger.h"
 
 #include <algorithm>
 
@@ -25,6 +26,12 @@ namespace {
     // beatoraja close the stream after about 25 ms without a callback.
     constexpr double kHostClockLateSec = 0.008;
     constexpr double kMaxCatchUpSec = 0.1;
+
+    void traceDeadline(const char *source, double deadline, double now) {
+        if (now > deadline)
+            mainlog->trace("[PollClock] {} deadline={:.6f} now={:.6f} late={:.3f}ms",
+                           source, deadline, now, (now - deadline) * 1000);
+    }
 }
 
 PollClock::PollClock(double start, double interval) : _lastPoll(start), _interval(interval) {}
@@ -42,6 +49,7 @@ void PollClock::resetOutput() {
 }
 
 void PollClock::outputEvent(double now, bool needsCallback) {
+    traceDeadline("device", outputDeadline(), now);
     _stalled = false;
     _lastPoll = now;
     _pending = needsCallback;
@@ -55,6 +63,7 @@ double PollClock::checkOutputTimeout(double now) {
     }
 
     const double silence = now - _lastPoll;
+    traceDeadline("output timeout", outputDeadline(), now);
     _stalled = true;
     _lastPoll = now; // Don't catch up on time spent waiting for the event.
     _pending = true;
@@ -63,6 +72,7 @@ double PollClock::checkOutputTimeout(double now) {
 
 void PollClock::checkTimer(double now) {
     if (now < nextPollTime()) return;
+    traceDeadline("timer", nextPollTime(), now);
     // Preserve the cadence across small delays, but never replay a whole
     // sleep interval as a burst of callbacks.
     _lastPoll = std::max(nextPollTime(), now - kMaxCatchUpSec);

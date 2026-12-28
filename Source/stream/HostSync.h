@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <mutex>
 
 class AutoResetEvent;
@@ -36,7 +37,7 @@ public:
     bool stopRequested() const;
 
     /** Call right before the bufferSwitch whose outputReady is awaited next. */
-    void clearOutputReady();
+    void clearOutputReady(int64_t switchFrame = -1);
 
     /**
      * Blocks until the host has signalled outputReady since the last clear.
@@ -51,5 +52,6 @@ private:
     mutable std::mutex _lock;
     // Set before the first bufferSwitch too, as there is nothing to wait for.
     bool _outputReady = true;
+    int64_t _switchFrame = -1; // No bufferSwitch yet.
     bool _stop = false;
 };

@@ -222,9 +222,12 @@ ASIOError QASIOImpl::start() {
 
 ASIOError QASIOImpl::outputReady() {
     ZoneScoped;
+    mainlog->trace("[ASIO] outputReady received at {:.6f}", accurateTime());
     std::lock_guard lock(_bufferLock);
     if (_preparedState) {
         _preparedState->outputReady();
+    } else {
+        mainlog->trace("[ASIO] outputReady ignored, no prepared buffers");
     }
     return ASE_OK;
 }
