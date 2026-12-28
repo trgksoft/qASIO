@@ -22,7 +22,6 @@
 #include <vector>
 #include "audioOutputs/Direct/DirectOutput.h"
 #include "audioOutputs/WdmKs/WaveRTStream.h"
-#include "logging/logger.h"
 #include "utils/accurateTime.h"
 
 namespace {
@@ -209,7 +208,6 @@ TEST_CASE("DirectOutput interleaves stereo into the device buffer", "[directoutp
 }
 
 TEST_CASE("DirectOutput stays off when the start fails after returning", "[directoutput]") {
-    if (!mainlog) mainlog = std::make_unique<spdlog::logger>("test");
     auto stream = std::make_unique<TestRenderStream>();
     auto &device = *stream;
     DirectOutput output(L"test", std::move(stream), 1, 48000);
@@ -226,7 +224,6 @@ TEST_CASE("DirectOutput stays off when the start fails after returning", "[direc
 }
 
 TEST_CASE("DirectOutput writes one block per device event", "[directoutput]") {
-    if (!mainlog) mainlog = std::make_unique<spdlog::logger>("test");
     auto stream = std::make_unique<TestRenderStream>();
     auto &device = *stream;
     DirectOutput output(L"test", std::move(stream), 1, 48000);

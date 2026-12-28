@@ -18,7 +18,6 @@
 
 #include "catch.hpp"
 #include "stream/PreparedState.h"
-#include "logging/logger.h"
 #include <algorithm>
 #include <cmath>
 
@@ -65,8 +64,6 @@ namespace {
 
     void resetFakeHost() {
         g_host = FakeHost{};
-        // PreparedState logs through mainlog. A logger without sinks drops everything.
-        if (!mainlog) mainlog = std::make_unique<spdlog::logger>("test");
     }
 
     uint64_t toUInt64(unsigned long hi, unsigned long lo) {

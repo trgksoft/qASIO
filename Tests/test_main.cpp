@@ -20,11 +20,17 @@
 // Created by whyask37 on 2023-12-01.
 //
 
-#define CATCH_CONFIG_MAIN
+#define CATCH_CONFIG_RUNNER
 
 #include "catch.hpp"
+#include "logging/logger.h"
 
 #include <Windows.h>
 
 // Defined by the DLL entry point, which tests don't link.
 HINSTANCE g_hInstDLL;
+
+int main(int argc, char **argv) {
+    mainlog = std::make_unique<spdlog::logger>("test");
+    return Catch::Session().run(argc, argv);
+}
