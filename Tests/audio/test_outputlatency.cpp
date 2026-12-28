@@ -37,6 +37,7 @@ namespace {
 
         int64_t playedSampleCount() const override { return 32; }
         bool started() override { return true; }
+        const wchar_t *deviceId() const override { return L"{test-device}"; }
         const wchar_t *backendName() const override { return L"test"; }
         size_t deviceBufferFrames() const override { return 64; }
         void pushSamples(const std::vector<std::vector<int32_t>> &, double) override {}
@@ -60,6 +61,7 @@ TEST_CASE("Output latency samples once per second and reports every ten seconds"
         for (int t = 3; t < 10; ++t) latency.update(&output, t);
         REQUIRE(messages.str().empty());
         REQUIRE_FALSE(latency.update(&output, 10));
+        REQUIRE(messages.str().find("{test-device} [OutputLatency] Main output latency") != std::string::npos);
         REQUIRE(messages.str().find("mean 1.00ms (48 frames), max 5.00ms") != std::string::npos);
         output.measurement = AudioOutput::LatencyStats{48, 96};
         for (int t = 11; t <= 20; ++t) latency.update(&output, t);
@@ -80,6 +82,6 @@ TEST_CASE("Output latency samples once per second and reports every ten seconds"
         REQUIRE(latency.update(&output, 10) == 48);
         REQUIRE(messages.str().find("max 2.00ms") != std::string::npos);
         latency.logBufferLatency(output, 1088);
-        REQUIRE(messages.str().find("IO buffer latency: 32 frames") != std::string::npos);
+        REQUIRE(messages.str().find("{test-device} [OutputLatency] IO buffer latency: 32 frames") != std::string::npos);
     }
 }

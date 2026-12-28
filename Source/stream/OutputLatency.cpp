@@ -43,9 +43,9 @@ std::optional<double> OutputLatency::update(AudioOutput *output, double now) {
 
     if (_logInterval.due(now) && output) {
         if (_mean) {
-            _log.debug("[OutputLatency] Main output latency from the host's buffer, excluding hardware: "
-                       "mean {:.2f}ms ({:.0f} frames), max {:.2f}ms since the last report",
-                       *_mean * _msPerFrame, *_mean, _maxSinceLog * _msPerFrame);
+            _log.debug(L"{} [OutputLatency] Main output latency from the host's buffer, excluding hardware: "
+                       L"mean {:.2f}ms ({:.0f} frames), max {:.2f}ms since the last report",
+                       output->deviceId(), *_mean * _msPerFrame, *_mean, _maxSinceLog * _msPerFrame);
         }
         _maxSinceLog = 0;
     }
@@ -54,5 +54,5 @@ std::optional<double> OutputLatency::update(AudioOutput *output, double now) {
 
 void OutputLatency::logBufferLatency(const AudioOutput &output, int64_t currentFrame) const {
     const auto frames = currentFrame - _baseFrame - output.playedSampleCount();
-    _log.trace("[OutputLatency] IO buffer latency: {} frames", frames);
+    _log.trace(L"{} [OutputLatency] IO buffer latency: {} frames", output.deviceId(), frames);
 }

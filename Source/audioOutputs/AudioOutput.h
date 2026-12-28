@@ -50,6 +50,8 @@ public:
 
   // What the poll thread and the tray tooltip read from the main output.
 
+  virtual const wchar_t *deviceId() const = 0;
+
   /** Name of the backend, for the tray tooltip. */
   virtual const wchar_t *backendName() const = 0;
 

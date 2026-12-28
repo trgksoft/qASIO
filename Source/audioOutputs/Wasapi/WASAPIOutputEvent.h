@@ -63,6 +63,8 @@ public:
 
     bool started() override { return _started; }
 
+    const wchar_t *deviceId() const override { return _pDeviceId.c_str(); }
+
     const wchar_t *backendName() const override { return L"WASAPI"; }
 
     size_t deviceBufferFrames() const override { return _outputBufferSize; }

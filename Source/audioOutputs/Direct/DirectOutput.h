@@ -42,6 +42,8 @@ public:
 
     bool started() override { return _started; }
 
+    const wchar_t *deviceId() const override { return _deviceId.c_str(); }
+
     const wchar_t *backendName() const override { return _stream->name(); }
 
     size_t deviceBufferFrames() const override { return _stream->deviceBufferFrames(); }
