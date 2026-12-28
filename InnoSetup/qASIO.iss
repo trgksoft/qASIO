@@ -2,7 +2,7 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 
 #define MyAppName "qASIO"
-#define MyAppVersion "26.12.27.938"
+#define MyAppVersion "26.12.28.936"
 #define MyAppPublisher "Park Hyunwoo"
 #define MyAppURL "https://github.com/phu54321"
 
