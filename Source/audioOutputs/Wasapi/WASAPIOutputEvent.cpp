@@ -175,6 +175,8 @@ HRESULT WASAPIOutputEvent::LoadData(
     return hr;
   }
   writeBufferSize -= paddingFrames;
+  mainlog->trace(L"{} LoadData padding={} available={} frames", _pDeviceId,
+                 paddingFrames, writeBufferSize);
 
   {
     ZoneScopedN("GetBuffer");

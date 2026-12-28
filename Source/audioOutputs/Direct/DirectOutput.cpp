@@ -73,7 +73,10 @@ DWORD DirectOutput::writeBlock(const std::vector<std::vector<int32_t>> &buffer) 
 
 void DirectOutput::pushSamples(const std::vector<std::vector<int32_t>> &buffer, double hostTime) {
     ZoneScoped;
-    if (!_started) return;
+    if (!_started) {
+        mainlog->trace(L"{} {}: skip write, started=false writePending={}", _deviceId, _stream->name(), _writePending);
+        return;
+    }
     if (buffer.size() != (size_t) _channelNum ||
         std::any_of(buffer.begin(), buffer.end(), [this](const auto &ch) { return ch.size() != _blockFrames; })) {
         mainlog->error(L"{} {}: invalid buffer, expected {}x{}", _deviceId, _stream->name(),
@@ -81,7 +84,10 @@ void DirectOutput::pushSamples(const std::vector<std::vector<int32_t>> &buffer, 
         return;
     }
     // Timer-driven callbacks do not grant access to a device buffer.
-    if (!_writePending) return;
+    if (!_writePending) {
+        mainlog->trace(L"{} {}: skip write, started=true writePending=false", _deviceId, _stream->name());
+        return;
+    }
     _writePending = false;
     if (DWORD error = writeBlock(buffer)) {
         mainlog->error(L"{} {}: {} failed ({})", _deviceId, _stream->name(),
@@ -96,6 +102,8 @@ void DirectOutput::pushSamples(const std::vector<std::vector<int32_t>> &buffer, 
     _latencySum += latency;
     _latencyMax = std::max(_latencyMax, latency);
     ++_latencyCount;
+    mainlog->trace(L"{} {}: submitted frames={} total={} latency={:.2f} frames",
+                   _deviceId, _stream->name(), _blockFrames, playedSampleCount(), latency);
 }
 
 std::optional<AudioOutput::LatencyStats> DirectOutput::takeLatencyStats() {

@@ -231,10 +231,16 @@ void WASAPIOutputLoopbackSource::render(int64_t currentFrame, std::vector<std::v
     if (outputSize != _tempBuffers[0].size()) return;
 
     {
-        std::lock_guard guard(_audioBufferLock);
+        std::unique_lock guard(_audioBufferLock);
         // Keep channels aligned and leave the host mix untouched on underrun.
-        for (const auto &channel: _audioBuffer) {
-            if (channel.size() < outputSize) return;
+        for (size_t ch = 0; ch < _audioBuffer.size(); ++ch) {
+            const auto available = _audioBuffer[ch].size();
+            if (available < outputSize) {
+                guard.unlock();
+                mainlog->trace(L"{} loopback underrun frame={} channel={} required={} available={}",
+                               _pSourceDeviceId, currentFrame, ch, outputSize, available);
+                return;
+            }
         }
         for (unsigned ch = 0; ch < _channelCount; ch++) {
             _audioBuffer[ch].get(_tempBuffers[ch].data(), outputSize);
