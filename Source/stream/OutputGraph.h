@@ -55,7 +55,7 @@ public:
      *
      * `previous` is the graph this one replaces, or null on start-up. Its
      * outputs close before the new ones open, so exclusive devices are free,
-     * and the old redirect restores the Windows default before we resolve extra outputs.
+     * and the old redirect finishes before we resolve the new default output.
      *
      * Outputs hold `wakeEvent`, so the graph must be destroyed before it.
      */
@@ -96,7 +96,7 @@ private:
      * null for those that fail to open. The loopback input device is left out, as it
      * would feed back.
      */
-    void openOtherOutputs();
+    void openOtherOutputs(const std::wstring &defaultDeviceId);
 
     /**
      * Creates the additional sources in _pref (loopback input).

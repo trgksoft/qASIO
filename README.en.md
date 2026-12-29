@@ -43,7 +43,7 @@ During playback, hover over the qASIO icon in the system tray to see the sample 
 <img src="imgs/tray_tooltip.png" alt="System tray tooltip showing the sample rate, buffer sizes, and output latency" width="368">
 
 To switch devices while your app is running, select a device under `Main output` in the qASIO settings and save.
-`Windows default output` refers to the device that was the default when your ASIO app started.
+If you use `Windows default output`, reset the output after changing the default device in Windows to use the new device.
 
 ### <a id="game-settings"></a>Game-specific settings
 

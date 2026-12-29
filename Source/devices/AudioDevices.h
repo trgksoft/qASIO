@@ -28,13 +28,10 @@
 // Owned by the driver. A reset can replace the endpoint while the host queries sample rates.
 class MainOutputDevice {
 public:
-    explicit MainOutputDevice(const std::wstring &defaultId) : _defaultId(defaultId) {}
-    std::shared_ptr<IMMDevice> resolve(const std::vector<std::wstring> &targets);
+    std::shared_ptr<IMMDevice> resolve(const std::vector<std::wstring> &targets, const std::wstring &defaultId);
     std::shared_ptr<IMMDevice> current() const { return std::atomic_load(&_current); }
 
 private:
-    // Capture before loopback can redirect Windows to a virtual output.
-    const std::wstring _defaultId;
     std::shared_ptr<IMMDevice> _current;
 };
 

@@ -42,7 +42,8 @@ OutputGraph::OutputGraph(const StreamConfig &config, const UserPrefSnapshot &pre
         : _config(config), _pref(pref), _wakeEvent(wakeEvent), _msgWindow(msgWindow) {
     // Release capture too: the old loopback input may be the new exclusive output.
     previous.reset();
-    _mainDevice = _config.mainDevice.resolve(_pref->deviceIdList);
+    const auto defaultDeviceId = getDeviceId(getDefaultOutputDevice());
+    _mainDevice = _config.mainDevice.resolve(_pref->deviceIdList, defaultDeviceId);
     if (_mainDevice) {
         _mainDeviceName = getDeviceFriendlyName(_mainDevice);
         _mainOutput = openMainOutput(_mainDevice);
@@ -55,7 +56,7 @@ OutputGraph::OutputGraph(const StreamConfig &config, const UserPrefSnapshot &pre
                 fmt::format(fmt::runtime(getResourceString(g_hInstDLL, IDS_NOTIFY_NOT_CONNECTED)), target));
     }
     _outputs.push_back(_mainOutput);
-    openOtherOutputs();
+    openOtherOutputs(defaultDeviceId);
     openSources();
 }
 
@@ -156,9 +157,7 @@ std::shared_ptr<AudioOutput> OutputGraph::openSharedOutput(const std::shared_ptr
             std::move(notifyFailure));
 }
 
-void OutputGraph::openOtherOutputs() {
-    auto defaultDeviceId = getDeviceId(getDefaultOutputDevice());
-
+void OutputGraph::openOtherOutputs(const std::wstring &defaultDeviceId) {
     std::vector<std::wstring> targets;
     if (_pref->deviceIdList.size() > 1) {
         targets.assign(_pref->deviceIdList.begin() + 1, _pref->deviceIdList.end());

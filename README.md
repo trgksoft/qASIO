@@ -39,7 +39,7 @@ qASIO는 Windows용 가상 ASIO 드라이버입니다. 리듬 게임처럼 ASIO�
 <img src="imgs/tray_tooltip.png" alt="트레이 툴팁에 표시된 샘플 레이트, 버퍼 크기와 출력 지연" width="368">
 
 실행 중에 출력 장치를 바꾸려면 qASIO 설정 창의 `메인 출력`에서 장치를 선택하고 저장하세요.
-`Windows 기본 출력 장치`는 ASIO 프로그램을 시작할 때의 기본 장치를 가리킵니다.
+`Windows 기본 출력 장치`를 선택한 경우 Windows에서 기본 장치를 바꾼 뒤 출력을 리셋하면 새 장치가 적용됩니다.
 
 ### <a id="game-settings"></a>게임별 설정 화면
 

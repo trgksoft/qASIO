@@ -158,11 +158,12 @@ std::vector<std::shared_ptr<IMMDevice>> resolveOutputDevices(const std::vector<s
     return ret;
 }
 
-std::shared_ptr<IMMDevice> MainOutputDevice::resolve(const std::vector<std::wstring> &targets) {
+std::shared_ptr<IMMDevice> MainOutputDevice::resolve(const std::vector<std::wstring> &targets,
+                                                   const std::wstring &defaultId) {
     std::shared_ptr<IMMDevice> device;
     if (!targets.empty()) {
         // The resolver skips missing devices. Never promote an extra output to main.
-        auto devices = resolveOutputDevices({targets.front()}, _defaultId);
+        auto devices = resolveOutputDevices({targets.front()}, defaultId);
         if (!devices.empty()) device = devices.front();
     }
     std::atomic_store(&_current, device);

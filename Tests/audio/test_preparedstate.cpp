@@ -71,7 +71,7 @@ namespace {
     }
 }
 
-TEST_CASE("Main output changes never promote extra devices or follow a redirected default", "[preparedstate]") {
+TEST_CASE("Main output follows the current default without promoting extra devices", "[preparedstate]") {
     resetFakeHost();
     ComInitializer com;
     auto devices = getIMMDeviceList();
@@ -81,18 +81,20 @@ TEST_CASE("Main output changes never promote extra devices or follow a redirecte
     }
     auto first = getDeviceId(devices.front());
     auto last = getDeviceId(devices.back());
-    MainOutputDevice device(first);
-    REQUIRE(getDeviceId(device.resolve({L"(default device)"})) == first);
-    REQUIRE(getDeviceId(device.resolve({last})) == last);
+    MainOutputDevice device;
+    REQUIRE(getDeviceId(device.resolve({L"(default device)"}, first)) == first);
+    REQUIRE(getDeviceId(device.resolve({L"(default device)"}, last)) == last);
+    REQUIRE(getDeviceId(device.resolve({last}, first)) == last);
     REQUIRE(getDeviceId(device.current()) == last);
-    REQUIRE_FALSE(device.resolve({L"missing-test-output", first}));
+    REQUIRE_FALSE(device.resolve({L"missing-test-output", first}, last));
     REQUIRE_FALSE(device.current());
-    REQUIRE(getDeviceId(device.resolve({L""})) == first);
+    REQUIRE_FALSE(device.resolve({L"(default device)", first}, L""));
+    REQUIRE(getDeviceId(device.resolve({L""}, first)) == first);
 }
 
 TEST_CASE("PreparedState hands out buffers only for the requested channels", "[preparedstate]") {
     resetFakeHost();
-    MainOutputDevice device(L"");
+    MainOutputDevice device;
     PreparedState state(device, 48000, 4, 4, &g_callbacks);
 
     for (int ch = 0; ch < 4; ch++) REQUIRE_FALSE(state.isChannelActive(ch));
@@ -127,7 +129,7 @@ TEST_CASE("PreparedState hands out buffers only for the requested channels", "[p
 TEST_CASE("PreparedState reads what the host wrote in the latest bufferSwitch", "[preparedstate]") {
     resetFakeHost();
     const int bufferSize = 4;
-    MainOutputDevice device(L"");
+    MainOutputDevice device;
     PreparedState state(device, 48000, bufferSize, 2, &g_callbacks);
     ASIOBufferInfo infos[2]{};
     infos[0].channelNum = 0;
@@ -167,7 +169,7 @@ TEST_CASE("PreparedState sample position splits into hi and lo past 2^32", "[pre
     resetFakeHost();
     // No channels, so a huge buffer size costs no memory.
     const int bufferSize = 1 << 30;
-    MainOutputDevice device(L"");
+    MainOutputDevice device;
     PreparedState state(device, 48000, bufferSize, 0, &g_callbacks);
     state.InitASIOBufferInfo(nullptr, 0);
     g_host.state = &state;
@@ -202,7 +204,7 @@ TEST_CASE("PreparedState sample position splits into hi and lo past 2^32", "[pre
 
 TEST_CASE("PreparedState requestReset asks the host for a reset", "[preparedstate]") {
     resetFakeHost();
-    MainOutputDevice device(L"");
+    MainOutputDevice device;
     PreparedState state(device, 48000, 4, 2, &g_callbacks);
     state.requestReset();
     REQUIRE(g_host.messages == std::vector<long>{kAsioResetRequest});

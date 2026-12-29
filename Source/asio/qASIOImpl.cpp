@@ -46,7 +46,7 @@ QASIOImpl::QASIOImpl(void *sysRef) {
     mainlog->info("Starting qASIOImpl...");
 
     if (pref->deviceIdList.empty()) throw AppException("No main output configured.");
-    if (!_mainDevice.resolve(pref->deviceIdList)) {
+    if (!_mainDevice.resolve(pref->deviceIdList, getDeviceId(getDefaultOutputDevice()))) {
         throw AppException("Main output not found. Connect it or choose another in qASIO Configurator.");
     }
     _channelCount = pref->channelCount;

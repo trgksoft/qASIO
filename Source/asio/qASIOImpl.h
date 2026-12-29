@@ -84,7 +84,7 @@ private:
     ComInitializer _comInitializer;
     // Fixed for the driver's lifetime. Other settings are read when needed.
     int _channelCount = 2;
-    MainOutputDevice _mainDevice{getDeviceId(getDefaultOutputDevice())};
+    MainOutputDevice _mainDevice;
     int _sampleRate = 48000;
     int _bufferSize = 1024;
     long _predictedOutputLatency = 0;
