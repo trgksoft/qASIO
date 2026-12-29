@@ -72,20 +72,30 @@ std::unique_ptr<RenderDeviceStream> openWdmKsStream(const std::shared_ptr<IMMDev
         std::unique_ptr<KsRenderDeviceStream> stream;
         if (looped) stream = std::make_unique<WaveRTStream>();
         else stream = std::make_unique<KsStreamingStream>();
+        constexpr int maxAttempts = 5;
+        int attempt = 1;
         DWORD error = stream->open(pin.filterPath, pin.pinId, waveFormat, blockFrames);
-        if (error == ERROR_NO_SYSTEM_RESOURCES) {
-            mainlog->info(L"{} WDM-KS: pin {} busy, preempting the audio engine", deviceId, pin.pinId);
-            preemptAudioEngine(pDevice, pref, sampleRate);
+        while (error == ERROR_NO_SYSTEM_RESOURCES && attempt < maxAttempts) {
+            if (attempt == 1) {
+                mainlog->info(L"{} WDM-KS: pin {} busy, preempting the audio engine", deviceId, pin.pinId);
+                preemptAudioEngine(pDevice, pref, sampleRate);
+            } else {
+                // Give the driver time to release the pin without preempting again.
+                Sleep(20);
+            }
+            ++attempt;
+            mainlog->debug(L"{} WDM-KS: opening pin {} through {}, attempt {}/{}",
+                           deviceId, pin.pinId, stream->name(), attempt, maxAttempts);
             error = stream->open(pin.filterPath, pin.pinId, waveFormat, blockFrames);
         }
         if (error != ERROR_SUCCESS) {
-            mainlog->warn(L"{} WDM-KS: cannot open pin {} through {}: {} failed ({})", deviceId, pin.pinId,
-                          stream->name(), utf8_to_wstring(stream->failedStep()), error);
+            mainlog->warn(L"{} WDM-KS: cannot open pin {} through {} after {} attempt(s): {} failed ({})",
+                          deviceId, pin.pinId, stream->name(), attempt, utf8_to_wstring(stream->failedStep()), error);
             continue;
         }
 
-        mainlog->info(L"{} WDM-KS: opened pin {} \"{}\" on {} through {}, blocks of {} frames",
-                      deviceId, pin.pinId, pin.name, pin.filterPath, stream->name(), stream->blockFrames());
+        mainlog->info(L"{} WDM-KS: opened pin {} \"{}\" on {} through {}, blocks of {} frames (attempt {})",
+                      deviceId, pin.pinId, pin.name, pin.filterPath, stream->name(), stream->blockFrames(), attempt);
         if (stream->blockFrames() != blockFrames) {
             stream->close();
             throw AppException(fmt::format("WDM-KS: the driver made the blocks {} frames, not {}",
