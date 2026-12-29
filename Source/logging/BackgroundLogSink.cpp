@@ -18,7 +18,7 @@
 #include "BackgroundLogSink.h"
 
 #include <spdlog/fmt/fmt.h>
-
+#include <Tracy/tracy.hpp>
 #include <utility>
 
 BackgroundLogSink::BackgroundLogSink(std::vector<spdlog::sink_ptr> sinks, size_t capacity,
@@ -33,6 +33,7 @@ BackgroundLogSink::~BackgroundLogSink() {
 
 void BackgroundLogSink::log(const spdlog::details::log_msg &msg) {
     {
+        ZoneScoped;
         std::lock_guard lock(_queueMutex);
         if (_startCount > 0) {
             if (_queue.size() >= _capacity) {

@@ -20,6 +20,8 @@
 #include "logging/logger.h"
 #include "utils/AutoResetEvent.h"
 
+#include <tracy/Tracy.hpp>
+
 HostSync::HostSync(AutoResetEvent &wakeEvent) : _wakeEvent(wakeEvent) {}
 
 void HostSync::signalOutputReady() {
@@ -49,6 +51,7 @@ bool HostSync::stopRequested() const {
 }
 
 void HostSync::clearOutputReady(int64_t switchFrame) {
+    ZoneScoped;
     {
         std::lock_guard lock(_lock);
         _switchFrame = switchFrame;
@@ -63,6 +66,7 @@ bool HostSync::waitOutputReady() {
     // till now, for 2+ years. While this issue is purely hypothetical
     // now, might wanna consider if such cases could be a problem, as
     // missing outputReady can cause playback to stall entirely.
+    ZoneScoped;
     mainlog->trace("[HostSync] waitOutputReady begin");
     const double start = accurateTime();
     std::unique_lock lock(_lock);

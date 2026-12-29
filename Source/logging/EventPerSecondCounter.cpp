@@ -18,7 +18,7 @@
 
 #include "EventPerSecondCounter.h"
 #include "logger.h"
-
+#include <tracy/Tracy.hpp>
 #include <utility>
 
 EventPerSecondCounter::EventPerSecondCounter(std::wstring label, double logInterval, double start)
@@ -29,6 +29,7 @@ void EventPerSecondCounter::tick() {
 }
 
 void EventPerSecondCounter::tick(double now, spdlog::logger &log) {
+    ZoneScoped;
     const double seconds = now - _lastTickTime;
     if (seconds < 0) return;
     _lastTickTime = now;
@@ -42,6 +43,7 @@ void EventPerSecondCounter::tick(double now, spdlog::logger &log) {
     if (_count < logMinimumCount || now - _tickStart < _logInterval) return;
 
     if (log.should_log(spdlog::level::debug)) {
+        ZoneScoped;
         const double avgMs = (now - _tickStart) * 1000 / _count;
         const auto p999 = computeLargestFraction(0.001);
         const auto p99 = computeLargestFraction(0.01);

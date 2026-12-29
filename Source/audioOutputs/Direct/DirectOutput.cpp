@@ -98,12 +98,18 @@ void DirectOutput::pushSamples(const std::vector<std::vector<int32_t>> &buffer, 
 
     _playedSampleCount += static_cast<int64_t>(_blockFrames);
     // At the device event, one block is still ahead of the submitted samples.
-    const double latency = _blockFrames + (_lastPlayedTime - hostTime) * _sampleRate;
-    _latencySum += latency;
-    _latencyMax = std::max(_latencyMax, latency);
-    ++_latencyCount;
-    mainlog->trace(L"{} {}: submitted frames={} total={} latency={:.2f} frames",
-                   _deviceId, _stream->name(), _blockFrames, playedSampleCount(), latency);
+    {
+        ZoneScopedN("latency calculation");
+        const double latency = _blockFrames + (_lastPlayedTime - hostTime) * _sampleRate;
+        _latencySum += latency;
+        _latencyMax = std::max(_latencyMax, latency);
+        ++_latencyCount;
+        {
+            ZoneScopedN("Trace");
+            mainlog->trace(L"{} {}: submitted frames={} total={} latency={:.2f} frames",
+                    _deviceId, _stream->name(), _blockFrames, playedSampleCount(), latency);
+        }
+    }
 }
 
 std::optional<AudioOutput::LatencyStats> DirectOutput::takeLatencyStats() {

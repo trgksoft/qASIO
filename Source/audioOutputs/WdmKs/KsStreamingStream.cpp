@@ -19,6 +19,7 @@
 #include "KsStreamingStream.h"
 #include "KsFilter.h"
 #include <cstring>
+#include <tracy/Tracy.hpp>
 
 KsStreamingStream::~KsStreamingStream() {
     close();
@@ -69,6 +70,7 @@ DWORD KsStreamingStream::start() {
 }
 
 DWORD KsStreamingStream::beginWrite(uint8_t *&data, double) {
+    ZoneScoped;
     auto &packet = _packets[_next];
     DWORD bytes;
     if (!GetOverlappedResult(_pin, &packet.overlapped, &bytes, FALSE)) {
@@ -80,6 +82,7 @@ DWORD KsStreamingStream::beginWrite(uint8_t *&data, double) {
 }
 
 DWORD KsStreamingStream::endWrite() {
+    ZoneScoped;
     auto &packet = _packets[_next];
     DWORD bytes;
     packet.header = {};

@@ -31,8 +31,9 @@
 #include "audioOutputs/AudioOutput.h"
 #include "WASAPIOutputEvent.h"
 #include "createOutputIAudioClient.h"
-#include "spdlog/spdlog.h"
-#include "tracy/Tracy.hpp"
+
+#include <spdlog/spdlog.h>
+#include <tracy/Tracy.hpp>
 
 WASAPIOutputEvent::WASAPIOutputEvent(const std::shared_ptr<IMMDevice> &pDevice,
                                      const UserPrefSnapshot &pref, int sampleRate,

@@ -77,7 +77,11 @@ add_library(qASIOSettings STATIC
         Source/utils/w32StringGetter.cpp
 )
 target_compile_definitions(qASIOSettings PUBLIC UNICODE _UNICODE)
-target_include_directories(qASIOSettings PUBLIC Source)
+target_include_directories(qASIOSettings PUBLIC
+        Source
+        Source/lib/tracy/public
+        )
+
 target_link_libraries(qASIOSettings PUBLIC spdlog::spdlog_header_only comctl32.lib uxtheme.lib imm32.lib winhttp.lib)
 
 # Driver code without the DLL entry points, shared by the DLL and the tests.

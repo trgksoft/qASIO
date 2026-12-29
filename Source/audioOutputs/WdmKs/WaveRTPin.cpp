@@ -18,6 +18,7 @@
 
 #include "WaveRTPin.h"
 #include "KsFilter.h"
+#include <tracy/Tracy.hpp>
 
 WaveRTPin::~WaveRTPin() {
     close();

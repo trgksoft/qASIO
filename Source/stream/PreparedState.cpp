@@ -145,6 +145,7 @@ static void toNanoSeconds(double seconds, ASIOTimeStamp *ts) {
 }
 
 void PreparedState::bufferSwitch(long doubleBufferIndex, ASIOBool directProcess) {
+    ZoneScoped;
     _lastSwitchTime = accurateTime();
     {
         std::lock_guard lock(_positionLock);
@@ -158,12 +159,14 @@ void PreparedState::bufferSwitch(long doubleBufferIndex, ASIOBool directProcess)
 }
 
 double PreparedState::readBuffer(std::vector<std::vector<int32_t>> &out) {
+    ZoneScoped;
     mainlog->trace("[PreparedState::readBuffer] Reading buffer {}", _bufferIndex);
     out = _buffers[_bufferIndex];
     return _lastSwitchTime;
 }
 
 void PreparedState::switchBuffer() {
+    ZoneScoped;
     int nextIndex = 1 - _bufferIndex;
     mainlog->trace("[PreparedState::switchBuffer] Switching to buffer {}", nextIndex);
     bufferSwitch(nextIndex, ASIOTrue);

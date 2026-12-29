@@ -25,6 +25,7 @@
 #include "CapturePacket.h"
 #include "logging/logger.h"
 #include "utils/raiiUtils.h"
+
 #include <tracy/Tracy.hpp>
 #include <algorithm>
 
@@ -226,6 +227,7 @@ void WASAPIOutputLoopbackSource::_fetchThreadProc() {
 }
 
 void WASAPIOutputLoopbackSource::render(int64_t currentFrame, std::vector<std::vector<int32_t>> *outputBuffer) {
+    ZoneScoped;
     if (_failed) return;
     const auto outputSize = outputBuffer->at(0).size();
     if (outputSize != _tempBuffers[0].size()) return;

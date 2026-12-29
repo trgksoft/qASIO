@@ -4,11 +4,13 @@
 #pragma once
 
 #include <Audioclient.h>
+#include <tracy/Tracy.hpp>
 
 // GetBuffer itself reports an empty queue. Only a nonempty packet needs
 // releasing, and the caller must copy its samples before that release.
 template<class Client, class Copy>
 HRESULT readCapturePacket(Client &client, Copy copy) {
+    ZoneScoped;
     BYTE *data = nullptr;
     UINT32 frames = 0;
     DWORD flags = 0;

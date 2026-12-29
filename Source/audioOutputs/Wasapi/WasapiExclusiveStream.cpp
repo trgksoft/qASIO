@@ -19,6 +19,7 @@
 #include "WasapiExclusiveStream.h"
 #include <cmath>
 #include <spdlog/fmt/fmt.h>
+#include <tracy/Tracy.hpp>
 
 #include "createOutputIAudioClient.h"
 #include "utils/AppException.h"
@@ -112,12 +113,14 @@ void WasapiExclusiveStream::close() {
 }
 
 DWORD WasapiExclusiveStream::beginWrite(uint8_t *&data, double) {
+    ZoneScoped;
     HRESULT hr = _render->GetBuffer((UINT32) _blockFrames, &data);
     if (FAILED(hr) || !data) return fail("IAudioRenderClient::GetBuffer", FAILED(hr) ? hr : E_POINTER);
     return ERROR_SUCCESS;
 }
 
 DWORD WasapiExclusiveStream::endWrite() {
+    ZoneScoped;
     HRESULT hr = _render->ReleaseBuffer((UINT32) _blockFrames, 0);
     if (FAILED(hr)) return fail("IAudioRenderClient::ReleaseBuffer", hr);
     return ERROR_SUCCESS;

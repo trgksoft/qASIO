@@ -62,12 +62,14 @@ OutputGraph::OutputGraph(const StreamConfig &config, const UserPrefSnapshot &pre
 OutputGraph::~OutputGraph() = default;
 
 void OutputGraph::renderSources(int64_t currentFrame, std::vector<std::vector<int32_t>> *buffer) {
+    ZoneScoped;
     for (auto &source: _sources) {
         source->render(currentFrame, buffer);
     }
 }
 
 void OutputGraph::pushSamples(const std::vector<std::vector<int32_t>> &buffer, double hostTime) {
+    ZoneScoped;
     // Outputs that haven't started (or have stopped) can't consume samples.
     for (auto &output: _outputs) {
         if (output && output->started()) output->pushSamples(buffer, hostTime);

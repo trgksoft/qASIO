@@ -114,13 +114,18 @@ bool RunningState::processBlock(OutputGraph *graph, bool sameBlock, PollClock &p
     {
         ZoneScopedN("[RunningState::processBlock] Polling ASIO data");
         if (!sameBlock) {
+            ZoneScopedN("not sameblock");
             if (!_hostSync.waitOutputReady()) return false;
             hostTime = _host.readBuffer(_outputBuffer);
         }
         _hostSync.clearOutputReady(_currentOutputFrame);
         pollClock.pollStarted();
-        _host.switchBuffer();
+        {
+            ZoneScopedN("_host.switchBuffer")
+            _host.switchBuffer();
+        }
         if (sameBlock) {
+            ZoneScopedN("sameblock");
             if (!_hostSync.waitOutputReady()) return false;
             hostTime = _host.readBuffer(_outputBuffer);
         }
@@ -192,6 +197,7 @@ void RunningState::threadProc() {
 
         if (_hostSync.stopRequested()) break;
         if (pollClock.shouldPoll()) {
+            ZoneScopedN("audio I/O");
             pollInputCounter.tick();
             const auto frame = _currentOutputFrame;
             mainlog->trace("[RunningState] block begin frame={} sameBlock={}", frame, hostClock != nullptr);
