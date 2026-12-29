@@ -158,7 +158,7 @@ void WASAPIOutputLoopbackSource::_fetchThreadProc() {
             // Fetch data
             if (flags & AUDCLNT_BUFFERFLAGS_SILENT) {
                 ZoneScopedN("Fetch audio data - silent");
-                mainlog->debug(L"{} WASAPIOutputLoopbackSource::render fetched buffer size {} [silent]",
+                mainlog->trace(L"{} WASAPIOutputLoopbackSource::render fetched buffer size {} [silent]",
                                _pSourceDeviceId,
                                numFramesAvailable);
                 for (int ch = 0; ch < _channelCount; ch++) {
@@ -175,7 +175,7 @@ void WASAPIOutputLoopbackSource::_fetchThreadProc() {
                         in += _channelCount;
                     }
                 }
-                mainlog->debug(L"{} WASAPIOutputLoopbackSource::render fetched buffer size {}", _pSourceDeviceId,
+                mainlog->trace(L"{} WASAPIOutputLoopbackSource::render fetched buffer size {}", _pSourceDeviceId,
                                numFramesAvailable);
             }
         });
