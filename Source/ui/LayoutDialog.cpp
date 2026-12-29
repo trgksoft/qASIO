@@ -64,6 +64,11 @@ HWND LayoutDialog::createModeless(std::unique_ptr<LayoutDialog> dialog, HWND hWn
     dialog->_mode = Mode::Modeless;
     auto hWnd = dialog->create(IDD_LAYOUT_DIALOG, hWndParent);
     if (hWnd) {
+        auto icon = MAKEINTRESOURCE(IDI_MAINICON);
+        auto small = LoadImage(dialog->_hInstance, icon, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON),
+                               GetSystemMetrics(SM_CYSMICON), LR_SHARED);
+        SendMessage(hWnd, WM_SETICON, ICON_SMALL, (LPARAM) small);
+        SendMessage(hWnd, WM_SETICON, ICON_BIG, (LPARAM) LoadIcon(dialog->_hInstance, icon));
         dialog.release();
         ShowWindow(hWnd, SW_SHOW);
     }
