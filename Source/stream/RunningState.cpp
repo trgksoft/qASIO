@@ -48,7 +48,7 @@ RunningState::RunningState(const StreamConfig &config, AsioHost &host)
     ZoneScoped;
 
     _graph = _resetter.openInitial();
-    updateTrayTooltip(*_graph, std::nullopt);
+    updateTrayOutput(*_graph);
 
     _msgWindow.setResetHandler([this] { _resetter.request(); });
 }
@@ -69,23 +69,10 @@ RunningState::~RunningState() {
 }
 
 
-void RunningState::updateTrayTooltip(const OutputGraph &graph, std::optional<double> latencyFrames) {
-    double msPerFrame = 1000.0 / _config.sampleRate;
-    auto line = [](UINT stringID, const auto &... args) {
-        return fmt::format(fmt::runtime(getResourceString(g_hInstDLL, stringID)), args...);
-    };
-    auto tooltip = line(IDS_TOOLTIP_SAMPLE_RATE, _config.sampleRate);
-    if (auto &mainOutput = graph.mainOutput()) {
-        auto outputBufferSize = mainOutput->deviceBufferFrames();
-        tooltip += L"\n" + line(IDS_TOOLTIP_BUFFERS, _config.bufferSize, _config.bufferSize * msPerFrame,
-                                mainOutput->backendName(), outputBufferSize, outputBufferSize * msPerFrame);
-        if (latencyFrames) {
-            tooltip += L"\n" + line(IDS_TOOLTIP_LATENCY, *latencyFrames, *latencyFrames * msPerFrame);
-        }
-    } else {
-        tooltip += L"\n" + line(IDS_TOOLTIP_NO_OUTPUT);
-    }
-    _msgWindow.setTrayTooltip(tooltip);
+void RunningState::updateTrayOutput(const OutputGraph &graph) {
+    const auto &output = graph.mainOutput();
+    _msgWindow.setTrayOutput(_config.sampleRate, _config.bufferSize,
+                             output ? output->backendName() : L"", output ? output->deviceBufferFrames() : 0);
 }
 
 void RunningState::signalOutputReady() {
@@ -166,7 +153,7 @@ void RunningState::threadProc() {
 
     while (true) {
         if (_resetter.applyIfDone(_graph)) {
-            updateTrayTooltip(*_graph, std::nullopt);
+            updateTrayOutput(*_graph);
             latencyTracker.reset();
             pollWait.resetOutput();
             pollClock.resetOutput();
@@ -183,7 +170,7 @@ void RunningState::threadProc() {
         if (!hostClock) pollClock.resetOutput();
 
         if (auto mean = latencyTracker.update(mainOutput.get())) {
-            updateTrayTooltip(*graph, mean);
+            _msgWindow.setTrayLatency(*mean);
         }
         mainLoopCounter.tick();
 

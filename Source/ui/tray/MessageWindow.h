@@ -43,11 +43,9 @@ public:
 
     ~MessageWindow();
 
-    /**
-     * Thread-safe and doesn't block; the tooltip changes shortly after.
-     * Longer text is cut at 127 characters.
-     */
-    void setTrayTooltip(const tstring &msg);
+    // On open or reset. An empty backend means no main output.
+    void setTrayOutput(int sampleRate, int bufferSize, const wchar_t *backend, size_t deviceFrames);
+    void setTrayLatency(double frames) noexcept;
 
     /**
      * Shows a Windows notification from the tray icon. Thread-safe and doesn't

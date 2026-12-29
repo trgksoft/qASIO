@@ -34,7 +34,6 @@
 #include "utils/AutoResetEvent.h"
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <thread>
 #include <vector>
 #include <tracy/Tracy.hpp>
@@ -89,11 +88,7 @@ private:
      */
     bool processBlock(OutputGraph *graph, bool sameBlock, PollClock &pollClock);
 
-    /**
-     * Shows the stream format, and the main output latency once measured,
-     * in the tray tooltip.
-     */
-    void updateTrayTooltip(const OutputGraph &graph, std::optional<double> latencyFrames);
+    void updateTrayOutput(const OutputGraph &graph);
 
     const StreamConfig _config;
     AsioHost &_host;
