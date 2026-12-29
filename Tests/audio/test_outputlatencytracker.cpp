@@ -17,7 +17,7 @@
 //
 
 #include "catch.hpp"
-#include "stream/OutputLatency.h"
+#include "stream/OutputLatencyTracker.h"
 #include "audioOutputs/AudioOutput.h"
 #include <spdlog/logger.h>
 #include <spdlog/sinks/ostream_sink.h>
@@ -44,44 +44,42 @@ namespace {
     };
 }
 
-TEST_CASE("Output latency samples once per second and reports every ten seconds", "[OutputLatency]") {
+TEST_CASE("Output latency samples once per second and reports every ten seconds", "[OutputLatencyTracker]") {
     std::ostringstream messages;
     spdlog::logger log("test", std::make_shared<spdlog::sinks::ostream_sink_mt>(messages));
     log.set_level(spdlog::level::trace);
-    OutputLatency latency(48000, log, 0);
+    OutputLatencyTracker latencyTracker(48000, log, 0);
     MeasuredOutput output;
     output.measurement = AudioOutput::LatencyStats{96, 240};
-    REQUIRE_FALSE(latency.update(&output, 0.9));
-    REQUIRE(latency.update(&output, 1) == 96);
-    REQUIRE_FALSE(latency.update(&output, 2));
+    REQUIRE_FALSE(latencyTracker.update(&output, 0.9));
+    REQUIRE(latencyTracker.update(&output, 1) == 96);
+    REQUIRE_FALSE(latencyTracker.update(&output, 2));
     REQUIRE(messages.str().empty());
 
     SECTION("the peak spans samples but not reports") {
         output.measurement = AudioOutput::LatencyStats{48, 96};
-        for (int t = 3; t < 10; ++t) latency.update(&output, t);
+        for (int t = 3; t < 10; ++t) latencyTracker.update(&output, t);
         REQUIRE(messages.str().empty());
-        REQUIRE_FALSE(latency.update(&output, 10));
-        REQUIRE(messages.str().find("{test-device} [OutputLatency] Main output latency") != std::string::npos);
+        REQUIRE_FALSE(latencyTracker.update(&output, 10));
+        REQUIRE(messages.str().find("{test-device} [OutputLatencyTracker] Main output latency") != std::string::npos);
         REQUIRE(messages.str().find("mean 1.00ms (48 frames), max 5.00ms") != std::string::npos);
         output.measurement = AudioOutput::LatencyStats{48, 96};
-        for (int t = 11; t <= 20; ++t) latency.update(&output, t);
+        for (int t = 11; t <= 20; ++t) latencyTracker.update(&output, t);
         REQUIRE(messages.str().find("max 2.00ms") != std::string::npos);
     }
 
     SECTION("a replacement without measurements cannot report the old mean") {
-        latency.reset(1024);
-        for (int t = 3; t <= 10; ++t) latency.update(&output, t);
+        latencyTracker.reset();
+        for (int t = 3; t <= 10; ++t) latencyTracker.update(&output, t);
         REQUIRE(messages.str().empty());
     }
 
-    SECTION("a replacement starts with a fresh peak and played frame count") {
-        for (int t = 3; t <= 9; ++t) latency.update(nullptr, t);
-        latency.reset(1024);
+    SECTION("a replacement starts with a fresh peak") {
+        for (int t = 3; t <= 9; ++t) latencyTracker.update(nullptr, t);
+        latencyTracker.reset();
         output.measurement = AudioOutput::LatencyStats{48, 96};
-        REQUIRE_FALSE(latency.update(&output, 9.5));
-        REQUIRE(latency.update(&output, 10) == 48);
+        REQUIRE_FALSE(latencyTracker.update(&output, 9.5));
+        REQUIRE(latencyTracker.update(&output, 10) == 48);
         REQUIRE(messages.str().find("max 2.00ms") != std::string::npos);
-        latency.logBufferLatency(output, 1088);
-        REQUIRE(messages.str().find("{test-device} [OutputLatency] IO buffer latency: 32 frames") != std::string::npos);
     }
 }

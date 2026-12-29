@@ -22,7 +22,7 @@
 
 #include "RunningState.h"
 #include "MixLevel.h"
-#include "OutputLatency.h"
+#include "OutputLatencyTracker.h"
 #include "PollClock.h"
 #include "PollWait.h"
 #include "logging/logger.h"
@@ -158,7 +158,7 @@ void RunningState::threadProc() {
     const double pollInterval = static_cast<double>(_config.bufferSize) / _config.sampleRate;
     PollClock pollClock(accurateTime(), pollInterval);
 
-    OutputLatency latency(_config.sampleRate, *mainlog);
+    OutputLatencyTracker latencyTracker(_config.sampleRate, *mainlog);
     EventPerSecondCounter mainLoopCounter{L"[RunningState::threadProc] main loop", 10};
     EventPerSecondCounter pollInputCounter{L"[RunningState::threadProc] ASIO input polling", 10};
 
@@ -167,7 +167,7 @@ void RunningState::threadProc() {
     while (true) {
         if (_resetter.applyIfDone(_graph)) {
             updateTrayTooltip(*_graph, std::nullopt);
-            latency.reset(_currentOutputFrame);
+            latencyTracker.reset();
             pollWait.resetOutput();
             pollClock.resetOutput();
         }
@@ -182,7 +182,7 @@ void RunningState::threadProc() {
         HANDLE hostClock = mainOutput ? mainOutput->hostClockEvent() : nullptr;
         if (!hostClock) pollClock.resetOutput();
 
-        if (auto mean = latency.update(mainOutput.get())) {
+        if (auto mean = latencyTracker.update(mainOutput.get())) {
             updateTrayTooltip(*graph, mean);
         }
         mainLoopCounter.tick();
@@ -206,7 +206,6 @@ void RunningState::threadProc() {
             mainlog->trace("[RunningState] block end frame={} completed={} elapsed={:.3f}ms",
                            frame, completed, (accurateTime() - start) * 1000);
             if (!completed) break;
-            if (mainOutput) latency.logBufferLatency(*mainOutput, _currentOutputFrame);
         }
 
         if (!hostClock) {

@@ -97,7 +97,7 @@ add_library(qASIOCore STATIC
         Source/stream/HostSync.cpp
         Source/stream/MixLevel.cpp
         Source/stream/OutputGraph.cpp
-        Source/stream/OutputLatency.cpp
+        Source/stream/OutputLatencyTracker.cpp
         Source/stream/OutputResetter.cpp
         Source/stream/PollClock.cpp
         Source/stream/PollWait.cpp
@@ -159,7 +159,7 @@ add_executable(test_main
         Tests/audio/test_preparedstate.cpp
         Tests/audio/test_loopback.cpp
         Tests/audio/test_mixlevel.cpp
-        Tests/audio/test_outputlatency.cpp
+        Tests/audio/test_outputlatencytracker.cpp
         Tests/audio/test_directoutput.cpp
         Tests/audio/test_outputring.cpp
         Tests/pref/test_userpref.cpp

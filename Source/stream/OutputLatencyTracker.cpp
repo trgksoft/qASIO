@@ -16,22 +16,21 @@
 // along with qASIO.  If not, see <http://www.gnu.org/licenses/>.
 //
 
-#include "OutputLatency.h"
+#include "OutputLatencyTracker.h"
 #include "audioOutputs/AudioOutput.h"
 #include <algorithm>
 #include <spdlog/logger.h>
 
-OutputLatency::OutputLatency(double sampleRate, spdlog::logger &log, double start)
+OutputLatencyTracker::OutputLatencyTracker(double sampleRate, spdlog::logger &log, double start)
         : _msPerFrame(1000.0 / sampleRate), _log(log),
           _sampleInterval(1, start), _logInterval(10, start) {}
 
-void OutputLatency::reset(int64_t currentFrame) {
-    _baseFrame = currentFrame;
+void OutputLatencyTracker::reset() {
     _mean.reset();
     _maxSinceLog = 0;
 }
 
-std::optional<double> OutputLatency::update(AudioOutput *output, double now) {
+std::optional<double> OutputLatencyTracker::update(AudioOutput *output, double now) {
     std::optional<double> freshMean;
     if (_sampleInterval.due(now) && output) {
         if (auto stats = output->takeLatencyStats()) {
@@ -43,16 +42,11 @@ std::optional<double> OutputLatency::update(AudioOutput *output, double now) {
 
     if (_logInterval.due(now) && output) {
         if (_mean) {
-            _log.debug(L"{} [OutputLatency] Main output latency from the host's buffer, excluding hardware: "
+            _log.debug(L"{} [OutputLatencyTracker] Main output latency from the host's buffer, excluding hardware: "
                        L"mean {:.2f}ms ({:.0f} frames), max {:.2f}ms since the last report",
                        output->deviceId(), *_mean * _msPerFrame, *_mean, _maxSinceLog * _msPerFrame);
         }
         _maxSinceLog = 0;
     }
     return freshMean;
-}
-
-void OutputLatency::logBufferLatency(const AudioOutput &output, int64_t currentFrame) const {
-    const auto frames = currentFrame - _baseFrame - output.playedSampleCount();
-    _log.trace(L"{} [OutputLatency] IO buffer latency: {} frames", output.deviceId(), frames);
 }
