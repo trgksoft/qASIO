@@ -35,10 +35,10 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "..\Build-RelWithDebInfo\x64\qASIO64.dll"; DestDir: "{app}"; DestName: "qASIO.dll"; Flags: ignoreversion regserver; Check: Is64BitInstallMode
-Source: "..\Build-RelWithDebInfo\qASIO.dll"; DestDir: "{app}"; Flags: ignoreversion regserver 32bit; Check: not Is64BitInstallMode
+Source: "..\Build-Release\x64\qASIO64.dll"; DestDir: "{app}"; DestName: "qASIO.dll"; Flags: ignoreversion regserver; Check: Is64BitInstallMode
+Source: "..\Build-Release\qASIO.dll"; DestDir: "{app}"; Flags: ignoreversion regserver 32bit; Check: not Is64BitInstallMode
 Source: "..\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\Build-RelWithDebInfo\Configurator.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\Build-Release\Configurator.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]

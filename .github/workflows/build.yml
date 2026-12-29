@@ -18,10 +18,10 @@ jobs:
         include:
           - arch: x86
             binaries: |
-              Build-RelWithDebInfo/qASIO.dll
-              Build-RelWithDebInfo/Configurator.exe
+              Build-Release/qASIO.dll
+              Build-Release/Configurator.exe
           - arch: x64
-            binaries: Build-RelWithDebInfo/x64/qASIO64.dll
+            binaries: Build-Release/x64/qASIO64.dll
 
     steps:
       - uses: actions/checkout@v7
@@ -51,12 +51,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: qASIO-binaries-x86
-          path: Build-RelWithDebInfo
+          path: Build-Release
 
       - uses: actions/download-artifact@v8
         with:
           name: qASIO-binaries-x64
-          path: Build-RelWithDebInfo/x64
+          path: Build-Release/x64
 
       - name: Install Inno Setup
         run: |

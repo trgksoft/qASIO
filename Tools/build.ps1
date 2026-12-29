@@ -25,13 +25,13 @@ function Build-Driver($arch) {
     $msvcArch = if ($arch -eq 'x64') { 'amd64' } else { 'x86' }
 
     # Both architectures write test_main.exe to the same path, so Ninja could keep the other one's.
-    Remove-Item Build-RelWithDebInfo\test_main.exe -ErrorAction Ignore
+    Remove-Item Build-Release\test_main.exe -ErrorAction Ignore
 
     # In cmd, so that the compiler environment of one architecture doesn't leak into the next.
-    cmd /c "call `"$vs\Common7\Tools\VsDevCmd.bat`" -no_logo -arch=$msvcArch -host_arch=amd64 && cmake -S . -B build/$arch -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo && cmake --build build/$arch --target BuildAll test_main"
+    cmd /c "call `"$vs\Common7\Tools\VsDevCmd.bat`" -no_logo -arch=$msvcArch -host_arch=amd64 && cmake -S . -B build/release/$arch -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build/release/$arch --target BuildAll test_main"
     Assert-ExitCode "$arch build"
 
-    .\Build-RelWithDebInfo\test_main.exe
+    .\Build-Release\test_main.exe
     Assert-ExitCode "$arch unit tests"
 }
 
