@@ -22,6 +22,9 @@
 #include "spdlog/sinks/basic_file_sink.h"
 #include "spdlog/sinks/msvc_sink.h"
 #include "BackgroundLogSink.h"
+#ifdef TRACY_ENABLE
+#include "TracySink.h"
+#endif
 
 std::unique_ptr<spdlog::logger> mainlog;
 static std::shared_ptr<BackgroundLogSink> backgroundSink;
@@ -49,7 +52,13 @@ void rotateLogFiles(const std::filesystem::path &logFile, int oldLogCount) {
 
 static void createMainLog(std::vector<spdlog::sink_ptr> sinks) {
     backgroundSink = std::make_shared<BackgroundLogSink>(std::move(sinks), 8192, std::chrono::seconds(1));
-    mainlog = std::make_unique<spdlog::logger>("main_logger", backgroundSink);
+#ifdef TRACY_ENABLE
+    // Record on the caller's thread before queueing file and debugger output.
+    spdlog::sinks_init_list outputs{std::make_shared<TracySink>(), backgroundSink};
+#else
+    spdlog::sinks_init_list outputs{backgroundSink};
+#endif
+    mainlog = std::make_unique<spdlog::logger>("main_logger", outputs);
     mainlog->set_level(spdlog::level::info);
 }
 

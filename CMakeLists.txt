@@ -54,7 +54,6 @@ add_library(qASIOSettings STATIC
 
         Source/logging/BackgroundLogSink.cpp
         Source/logging/EventPerSecondCounter.cpp
-        Source/logging/logger.cpp
 
         Source/pref/UserPref.cpp
 
@@ -83,6 +82,8 @@ target_link_libraries(qASIOSettings PUBLIC spdlog::spdlog_header_only comctl32.l
 
 # Driver code without the DLL entry points, shared by the DLL and the tests.
 add_library(qASIOCore STATIC
+        # Compile the logger with the driver's Tracy settings.
+        Source/logging/logger.cpp
         Source/lib/r8brain_free_src/r8bbase.cpp
 
         Source/devices/VolumeRAII.cpp
@@ -189,6 +190,7 @@ target_link_libraries(test_prefgui PRIVATE qASIOCore)
 # gui testing
 if (CMAKE_SIZEOF_VOID_P EQUAL 4)
     add_executable(Configurator WIN32
+            Source/logging/logger.cpp
             Source/res/resource.rc
             Source/ui/settings/ConfiguratorMain.cpp
     )
