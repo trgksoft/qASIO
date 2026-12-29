@@ -32,10 +32,18 @@ public:
     ~OutputRedirect();
 
     void onMainOutputStarted();
+    // On reset, exclude a temporary default that Windows failed to restore.
+    std::wstring stop();
+
+    static bool shouldRestore(const std::wstring &previous, const std::wstring &loopback,
+                              const std::wstring &current) {
+        return !current.empty() && current == loopback && previous != loopback;
+    }
 
 private:
     void run(std::shared_ptr<IMMDevice> loopback, std::shared_ptr<IMMDevice> mainDevice, std::function<bool()> captureFailed);
 
+    std::wstring _unrestoredId; // Written by the worker, read after join.
     std::shared_ptr<void> _volumeEvent;
     std::thread _worker;
     bool _pending = false;

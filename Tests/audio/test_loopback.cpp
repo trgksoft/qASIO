@@ -29,6 +29,14 @@ TEST_CASE("A redirect can close before the main output starts", "[loopback]") {
     REQUIRE_NOTHROW(OutputRedirect(nullptr, nullptr, [] { return false; }));
 }
 
+TEST_CASE("Only restore the Windows default while it is still redirected", "[loopback]") {
+    REQUIRE(OutputRedirect::shouldRestore(L"original", L"cable", L"cable"));
+    REQUIRE_FALSE(OutputRedirect::shouldRestore(L"original", L"cable", L"headphones"));
+    REQUIRE_FALSE(OutputRedirect::shouldRestore(L"original", L"cable", L"original"));
+    REQUIRE_FALSE(OutputRedirect::shouldRestore(L"original", L"cable", L""));
+    REQUIRE_FALSE(OutputRedirect::shouldRestore(L"cable", L"cable", L"cable"));
+}
+
 TEST_CASE("Loopback copies and releases only acquired packets", "[loopback]") {
     struct Capture {
         HRESULT readResult = S_OK;

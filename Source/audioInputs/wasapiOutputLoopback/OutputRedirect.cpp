@@ -38,10 +38,15 @@ OutputRedirect::OutputRedirect(const std::shared_ptr<IMMDevice> &loopback, const
 }
 
 OutputRedirect::~OutputRedirect() {
-    if (!_worker.joinable()) return;
+    stop();
+}
+
+std::wstring OutputRedirect::stop() {
+    if (!_worker.joinable()) return {};
     _stopping = true;
     SetEvent(_volumeEvent.get());
     _worker.join();
+    return std::move(_unrestoredId);
 }
 
 void OutputRedirect::onMainOutputStarted() {
@@ -101,16 +106,30 @@ void OutputRedirect::run(std::shared_ptr<IMMDevice> loopback, std::shared_ptr<IM
         // Also check every 10ms, in case a notification doesn't come.
         WaitForSingleObject(_volumeEvent.get(), 10);
     }
+    const auto currentId = getDeviceId(getDefaultOutputDevice());
+    if (!shouldRestore(previousId, loopbackId, currentId)) {
+        if (currentId.empty()) {
+            if (previousId != loopbackId) _unrestoredId = loopbackId;
+            mainlog->warn("Cannot identify the current Windows default output. Skipping restore.");
+        } else if (currentId != loopbackId) {
+            mainlog->info(L"Windows default output changed during redirect. Keeping {}", currentId);
+        }
+        return;
+    }
     if (!setDefaultOutputDeviceId(previousId)) {
+        _unrestoredId = loopbackId;
         mainlog->warn("Cannot restore the Windows default output.");
         return;
     }
-    // A hard reset resolves extra outputs as soon as this worker exits.
+    // A hard reset resolves outputs as soon as this worker exits.
     // Windows can still report the loopback device just after the change.
     using namespace std::chrono_literals;
     const auto deadline = std::chrono::steady_clock::now() + 2s;
-    while (getDeviceId(getDefaultOutputDevice()) != previousId) {
+    for (;;) {
+        const auto id = getDeviceId(getDefaultOutputDevice());
+        if (!id.empty() && id != loopbackId) break;
         if (std::chrono::steady_clock::now() >= deadline) {
+            _unrestoredId = loopbackId;
             mainlog->warn("Timed out waiting for the Windows default output to be restored.");
             break;
         }

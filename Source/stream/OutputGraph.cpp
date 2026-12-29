@@ -40,9 +40,12 @@ extern HINSTANCE g_hInstDLL;
 OutputGraph::OutputGraph(const StreamConfig &config, const UserPrefSnapshot &pref, AutoResetEvent &wakeEvent,
                          MessageWindow &msgWindow, std::unique_ptr<OutputGraph> previous)
         : _config(config), _pref(pref), _wakeEvent(wakeEvent), _msgWindow(msgWindow) {
+    std::wstring unrestoredId;
+    if (previous && previous->_redirect) unrestoredId = previous->_redirect->stop();
     // Release capture too: the old loopback input may be the new exclusive output.
     previous.reset();
-    const auto defaultDeviceId = getDeviceId(getDefaultOutputDevice());
+    auto defaultDeviceId = getDeviceId(getDefaultOutputDevice());
+    if (defaultDeviceId == unrestoredId) defaultDeviceId.clear();
     _mainDevice = _config.mainDevice.resolve(_pref->deviceIdList, defaultDeviceId);
     if (_mainDevice) {
         _mainDeviceName = getDeviceFriendlyName(_mainDevice);

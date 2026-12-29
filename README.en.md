@@ -112,6 +112,8 @@ You'll then need a different device for section 2.
 4. If other apps are too loud, lower `Volume for other apps`.
 
 When you close your ASIO app, qASIO restores your previous default output device in Windows.
+If you select another default output in Windows during redirection, qASIO keeps your choice.
+When `Main output` is set to `Windows default output`, resetting the output uses the newly selected device.
 If an app is set to use a specific device, it won't switch automatically. Set its audio output to the system default.
 
 ## Troubleshooting
