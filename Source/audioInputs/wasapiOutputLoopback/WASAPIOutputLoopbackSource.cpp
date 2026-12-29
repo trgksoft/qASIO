@@ -134,6 +134,13 @@ void WASAPIOutputLoopbackSource::_fetchThreadProc() {
 
     std::vector<double *> outputSamples(_channelCount);
     std::vector<int> outputLength(_channelCount);
+    struct Overflow {
+        int channel;
+        size_t capacity;
+        size_t size;
+    };
+    std::vector<Overflow> overflows;
+    overflows.reserve(_channelCount);
 
     // Vector for getting audio data
     std::vector<std::vector<double>> audioInputBuffers(_channelCount);
@@ -207,17 +214,22 @@ void WASAPIOutputLoopbackSource::_fetchThreadProc() {
                             outputSamples[ch]);
                 }
 
-                // Enqueue
+                // Snapshot failed writes before render() can drain the buffers.
+                overflows.clear();
                 {
                     std::lock_guard guard(_audioBufferLock);
                     for (int ch = 0; ch < _channelCount; ch++) {
-                        if (!_audioBuffer[ch].push(outputSamples[ch], outputLength[ch])) {
-                            mainlog->debug(
-                                    L"{} WASAPIOutputLoopbackSource::render: ringbuffer[{}] overflow - capacity {}, size {}, new {}",
-                                    _pSourceDeviceId, ch, _audioBuffer[0].capacity(), _audioBuffer[0].size(),
-                                    outputLength[ch]);
+                        auto &buffer = _audioBuffer[ch];
+                        if (!buffer.push(outputSamples[ch], outputLength[ch])) {
+                            overflows.push_back({ch, buffer.capacity(), buffer.size()});
                         }
                     }
+                }
+                for (const auto &overflow : overflows) {
+                    mainlog->debug(
+                            L"{} WASAPIOutputLoopbackSource::render: ringbuffer[{}] overflow - capacity {}, size {}, new {}",
+                            _pSourceDeviceId, overflow.channel, overflow.capacity, overflow.size,
+                            outputLength[overflow.channel]);
                 }
 
                 resamplerInputPos += packetSize;
