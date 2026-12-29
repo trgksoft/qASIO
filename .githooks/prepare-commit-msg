@@ -1,0 +1,8 @@
+#!/bin/sh
+# Allow automatic merges and commits completing a pending merge.
+if [ "$(git symbolic-ref -q HEAD)" = refs/heads/master ] &&
+   [ "$2" != merge ] && ! git rev-parse -q --verify MERGE_HEAD >/dev/null
+then
+    echo "Direct commits to master are disabled. Commit on develop or a feature branch and merge instead." >&2
+    exit 1
+fi
