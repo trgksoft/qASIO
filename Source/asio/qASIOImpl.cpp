@@ -223,6 +223,9 @@ ASIOError QASIOImpl::start() {
 ASIOError QASIOImpl::outputReady() {
     ZoneScoped;
     mainlog->trace("[ASIO] outputReady received at {:.6f}", accurateTime());
+    // stop() joins our poll thread, but the host may call outputReady() on
+    // its own worker. Hold the lock from the null check through the call so
+    // disposeBuffers() cannot destroy PreparedState in between.
     std::lock_guard lock(_bufferLock);
     if (_preparedState) {
         _preparedState->outputReady();

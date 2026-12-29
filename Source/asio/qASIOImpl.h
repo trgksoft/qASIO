@@ -88,6 +88,8 @@ private:
     int _sampleRate = 48000;
     int _bufferSize = 1024;
     long _predictedOutputLatency = 0;
+    // Keeps _preparedState alive during outputReady() and openSettings()
+    // while createBuffers() or disposeBuffers() may replace or destroy it.
     std::mutex _bufferLock;
     std::unique_ptr<PreparedState> _preparedState;
 };
