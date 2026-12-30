@@ -232,8 +232,8 @@ DWORD WINAPI WASAPIOutputEvent::playThread(LPVOID pThis) {
 
   auto *pDriver = static_cast<WASAPIOutputEvent *>(pThis);
 
-  // The output stays not-started, so RunningState stops pushing to it.
   auto fail = [pDriver](const wchar_t *step, HRESULT hr) -> DWORD {
+    pDriver->_started = false;
     mainlog->error(L"{} Play thread failed at {} (0x{:08X}). "
                    L"Stopping this output.",
                    pDriver->_pDeviceId, step, (uint32_t)hr);
@@ -286,6 +286,7 @@ DWORD WINAPI WASAPIOutputEvent::playThread(LPVOID pThis) {
   // Buffer events stop arriving when the device is removed, so wake up
   // periodically to detect it.
   const DWORD stallTimeoutMs = 500;
+  bool previousFailure = false;
 
   while (true) {
     DWORD waitResult =
@@ -305,6 +306,8 @@ DWORD WINAPI WASAPIOutputEvent::playThread(LPVOID pThis) {
                     stallTimeoutMs);
       UINT32 paddingFrames;
       hr = pAudioClient->GetCurrentPadding(&paddingFrames);
+      // A successful padding probe doesn't mean rendering recovered.
+      if (SUCCEEDED(hr)) continue;
     } else {
       fail(L"WaitForMultipleObjects", HRESULT_FROM_WIN32(GetLastError()));
       break;
@@ -314,6 +317,12 @@ DWORD WINAPI WASAPIOutputEvent::playThread(LPVOID pThis) {
       fail(L"device removed or reconfigured", hr);
       break;
     }
+    // Give a transient failure one chance to recover.
+    if (FAILED(hr) && previousFailure) {
+      fail(waitResult == WAIT_TIMEOUT ? L"GetCurrentPadding" : L"LoadData", hr);
+      break;
+    }
+    previousFailure = FAILED(hr);
   }
 
   pDriver->_started = false;
