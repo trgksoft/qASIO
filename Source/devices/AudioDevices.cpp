@@ -17,7 +17,6 @@
 //
 
 
-#include <functional>
 #include <mmdeviceapi.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include "IPolicyConfig.h"
@@ -33,39 +32,38 @@ const CLSID CLSID_MMDeviceEnumerator = __uuidof(MMDeviceEnumerator);
 const IID IID_IMMDeviceEnumerator = __uuidof(IMMDeviceEnumerator);
 
 
-bool iterateAudioEndPoints(const std::function<bool(std::shared_ptr<IMMDevice> pMMDevice)> &cb) {
+std::vector<std::shared_ptr<IMMDevice>> getIMMDeviceList() {
     IMMDeviceEnumerator *pEnumerator_ = nullptr;
     HRESULT hr = CoCreateInstance(
             CLSID_MMDeviceEnumerator, nullptr,
             CLSCTX_ALL, IID_IMMDeviceEnumerator,
             (void **) &pEnumerator_);
     if (FAILED(hr))
-        return false;
+        return {};
 
     auto pEnumerator = make_autorelease(pEnumerator_);
 
     IMMDeviceCollection *pMMDeviceCollection_ = nullptr;
     hr = pEnumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &pMMDeviceCollection_);
     if (FAILED(hr))
-        return false;
+        return {};
     auto pMMDeviceCollection = make_autorelease(pMMDeviceCollection_);
 
     UINT nDevices = 0;
     hr = pMMDeviceCollection->GetCount(&nDevices);
     if (FAILED(hr))
-        return false;
+        return {};
 
+    std::vector<std::shared_ptr<IMMDevice>> devices;
+    devices.reserve(nDevices);
     for (UINT i = 0; i < nDevices; i++) {
         IMMDevice *pMMDevice_ = nullptr;
         hr = pMMDeviceCollection->Item(i, &pMMDevice_);
         if (FAILED(hr))
-            return false;
-        auto pMMDevice = make_autorelease(pMMDevice_);
-
-        if (!cb(pMMDevice))
             break;
+        devices.push_back(make_autorelease(pMMDevice_));
     }
-    return true;
+    return devices;
 }
 
 
@@ -101,15 +99,6 @@ bool setDefaultOutputDeviceId(const std::wstring &deviceId) {
 }
 
 ////
-
-std::vector<std::shared_ptr<IMMDevice>> getIMMDeviceList() {
-    std::vector<std::shared_ptr<IMMDevice>> v;
-    iterateAudioEndPoints([&](auto p) {
-        v.push_back(p);
-        return true;
-    });
-    return v;
-}
 
 std::vector<std::shared_ptr<IMMDevice>> resolveOutputDevices(const std::vector<std::wstring> &targets,
                                                const std::wstring &defaultDeviceId) {

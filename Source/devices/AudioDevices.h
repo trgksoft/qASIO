@@ -22,7 +22,6 @@
 #include <string>
 #include <vector>
 #include <memory>
-#include <functional>
 #include <mmdeviceapi.h>
 
 // Owned by the driver. A reset can replace the endpoint while the host queries sample rates.
@@ -35,13 +34,8 @@ private:
     std::shared_ptr<IMMDevice> _current;
 };
 
-/**
- * Iterate available output WASAPI audio endpoints.
- * @param cb callback. called with `shared_ptr<IMMDevice>`.
- *           if this returns false, loop ends.
- * @return if loop completed without without interruptions, return true.
- */
-bool iterateAudioEndPoints(const std::function<bool(std::shared_ptr<IMMDevice> pMMDevice)> &cb);
+// Returns active output devices collected up to the first enumeration error.
+std::vector<std::shared_ptr<IMMDevice>> getIMMDeviceList();
 
 /**
  * Get default output device
@@ -55,12 +49,6 @@ std::shared_ptr<IMMDevice> getDefaultOutputDevice();
  * @return Succeeded
  */
 bool setDefaultOutputDeviceId(const std::wstring &deviceId);
-
-/**
- * Get devices in vector form
- * @return
- */
-std::vector<std::shared_ptr<IMMDevice>> getIMMDeviceList();
 
 /**
  * Find the active output devices for the configured targets, in target order.
