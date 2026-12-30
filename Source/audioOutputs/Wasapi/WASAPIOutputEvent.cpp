@@ -91,6 +91,13 @@ void WASAPIOutputEvent::start() {
     return;
 
   _stopEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+  if (!_stopEvent) {
+    mainlog->error(L"{} Cannot create stop event (error {})", _pDeviceId,
+                   GetLastError());
+    _onFailure();
+    return;
+  }
+
   try {
     _playThread = std::thread(playThread, this);
   } catch (const std::system_error &e) {
@@ -250,6 +257,8 @@ DWORD WINAPI WASAPIOutputEvent::playThread(LPVOID pThis) {
   // Create an event handle and register it for
   // buffer-event notifications.
   HANDLE hEvent_ = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+  if (!hEvent_)
+    return fail(L"CreateEvent", HRESULT_FROM_WIN32(GetLastError()));
   auto hEvent = make_autoclose(hEvent_);
 
   hr = pAudioClient->SetEventHandle(hEvent.get());
