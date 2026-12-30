@@ -25,7 +25,6 @@
 #include <windowsx.h>
 
 void SoundPage::build() {
-    const auto root = DialogLayout::kRoot;
     const auto &pref = _state.saved;
     DialogLayout::Options close, section, indented, fill;
     close.gap = 4;
@@ -34,70 +33,76 @@ void SoundPage::build() {
     indented.indent = 20;
     fill.fill = true;
 
-    /// Main output
-    layout().label(root, str(IDS_MAIN_OUTPUT), {});
-    auto hMain = layout().combo(root, IDC_MAIN_OUTPUT, close);
-    layout().note(root, str(IDS_MAIN_OUTPUT_NOTE), close);
+    layout().scope(DialogLayout::kRoot, [&](auto &s) {
+        /// Main output
+        s.label(str(IDS_MAIN_OUTPUT));
+        auto hMain = s.combo(IDC_MAIN_OUTPUT, close);
+        s.note(str(IDS_MAIN_OUTPUT_NOTE), close);
 
-    layout().label(root, str(IDS_CONNECTION), section);
-    layout().combo(root, IDC_CONNECTION, close);
-    layout().note(root, str(IDS_CONNECTION_NOTE), close);
+        s.label(str(IDS_CONNECTION), section);
+        s.combo(IDC_CONNECTION, close);
+        s.note(str(IDS_CONNECTION_NOTE), close);
 
-    std::wstring mainValue;
-    if (!pref.deviceIdList.empty()) {
-        mainValue = pref.deviceIdList[0].empty() ? kDefaultDevice : pref.deviceIdList[0];
-    }
-    _mainValues = _state.devices.fillCombo(hMain, mainValue, true);
+        std::wstring mainValue;
+        if (!pref.deviceIdList.empty()) {
+            mainValue = pref.deviceIdList[0].empty() ? kDefaultDevice : pref.deviceIdList[0];
+        }
+        _mainValues = _state.devices.fillCombo(hMain, mainValue, true);
 
-    /// Extra outputs
-    layout().label(root, str(IDS_EXTRA_OUTPUTS), section);
-    auto extraRow = layout().row(root, close);
-    fill.height = 83;
-    fill.alignTop = true;
-    layout().listBox(extraRow, IDC_EXTRA_OUTPUTS, fill);
-    DialogLayout::Options buttonColumn;
-    buttonColumn.alignTop = true;
-    auto extraButtons = layout().column(extraRow, buttonColumn);
-    layout().button(extraButtons, IDB_EXTRA_ADD, str(IDS_ADD), {});
-    layout().button(extraButtons, IDB_EXTRA_EDIT, str(IDS_EDIT), close);
-    layout().button(extraButtons, IDB_EXTRA_REMOVE, str(IDS_REMOVE), close);
-    layout().note(root, str(IDS_EXTRA_OUTPUTS_NOTE), close);
+        /// Extra outputs
+        s.label(str(IDS_EXTRA_OUTPUTS), section);
+        fill.height = 83;
+        fill.alignTop = true;
+        DialogLayout::Options buttonColumn;
+        buttonColumn.alignTop = true;
+        s.row(close, [&](auto &r) {
+            r.listBox(IDC_EXTRA_OUTPUTS, fill);
+            r.column(buttonColumn, [&](auto &b) {
+                b.button(IDB_EXTRA_ADD, str(IDS_ADD));
+                b.button(IDB_EXTRA_EDIT, str(IDS_EDIT), close);
+                b.button(IDB_EXTRA_REMOVE, str(IDS_REMOVE), close);
+            });
+        });
+        s.note(str(IDS_EXTRA_OUTPUTS_NOTE), close);
 
-    for (size_t i = 1; i < pref.deviceIdList.size(); i++) {
-        const auto &value = pref.deviceIdList[i];
-        addExtra(value.empty() ? kDefaultDevice : value, pref.mutedOutputs.count(value) > 0, (int) i - 1);
-    }
-    updateExtraButtons();
+        for (size_t i = 1; i < pref.deviceIdList.size(); i++) {
+            const auto &value = pref.deviceIdList[i];
+            addExtra(value.empty() ? kDefaultDevice : value, pref.mutedOutputs.count(value) > 0, (int) i - 1);
+        }
+        updateExtraButtons();
 
-    /// Sound of other programs
-    layout().checkbox(root, IDC_LOOPBACK_INPUT_TOGGLE, str(IDS_LOOPBACK), section);
-    layout().note(root, str(IDS_LOOPBACK_NOTE), indented);
-    auto hLoopback = layout().combo(root, IDC_LOOPBACK_INPUT_DEVICE, indented);
-    auto volumeRow = layout().row(root, indented);
-    layout().label(volumeRow, str(IDS_LOOPBACK_VOLUME), {});
-    DialogLayout::Options number;
-    number.width = 48;
-    auto hVolume = layout().field(volumeRow, IDC_LOOPBACK_VOLUME, WC_EDITW, ES_NUMBER | ES_AUTOHSCROLL, number);
-    layout().label(volumeRow, str(IDS_LOOPBACK_VOLUME_HINT), {});
-    Edit_LimitText(hVolume, 3);
-    SetDlgItemInt(hWnd(), IDC_LOOPBACK_VOLUME, pref.loopback.volume, FALSE);
-    layout().checkbox(root, IDC_REDIRECT_AUDIO, str(IDS_REDIRECT_AUDIO), indented);
+        /// Sound of other programs
+        s.checkbox(IDC_LOOPBACK_INPUT_TOGGLE, str(IDS_LOOPBACK), section);
+        s.note(str(IDS_LOOPBACK_NOTE), indented);
+        auto hLoopback = s.combo(IDC_LOOPBACK_INPUT_DEVICE, indented);
+        s.row(indented, [&](auto &r) {
+            r.label(str(IDS_LOOPBACK_VOLUME));
+            DialogLayout::Options number;
+            number.width = 48;
+            auto hVolume = r.field(IDC_LOOPBACK_VOLUME, WC_EDITW, ES_NUMBER | ES_AUTOHSCROLL, number);
+            r.label(str(IDS_LOOPBACK_VOLUME_HINT));
+            Edit_LimitText(hVolume, 3);
+            SetDlgItemInt(hWnd(), IDC_LOOPBACK_VOLUME, pref.loopback.volume, FALSE);
+        });
+        s.checkbox(IDC_REDIRECT_AUDIO, str(IDS_REDIRECT_AUDIO), indented);
 
-    _loopbackValues = _state.devices.fillCombo(hLoopback, pref.loopback.inputDevice, false);
-    CheckDlgButton(hWnd(), IDC_LOOPBACK_INPUT_TOGGLE,
-                   pref.loopback.inputDevice.empty() ? BST_UNCHECKED : BST_CHECKED);
-    CheckDlgButton(hWnd(), IDC_REDIRECT_AUDIO, pref.loopback.redirectDefaultOutput ? BST_CHECKED : BST_UNCHECKED);
-    updateLoopbackControls();
+        _loopbackValues = _state.devices.fillCombo(hLoopback, pref.loopback.inputDevice, false);
+        CheckDlgButton(hWnd(), IDC_LOOPBACK_INPUT_TOGGLE,
+                       pref.loopback.inputDevice.empty() ? BST_UNCHECKED : BST_CHECKED);
+        CheckDlgButton(hWnd(), IDC_REDIRECT_AUDIO, pref.loopback.redirectDefaultOutput ? BST_CHECKED : BST_UNCHECKED);
+        updateLoopbackControls();
 
-    /// Reset hotkey
-    auto hotkeyRow = layout().row(root, section);
-    layout().label(hotkeyRow, str(IDS_RESET_HOTKEY), {});
-    DialogLayout::Options hotkey;
-    hotkey.gap = 16;
-    hotkey.width = 180;
-    auto hHotkey = layout().field(hotkeyRow, IDC_RESET_HOTKEY, WC_EDITW, ES_AUTOHSCROLL, hotkey);
-    layout().note(root, str(IDS_RESET_HOTKEY_NOTE), close);
-    makeHotkeyBox(hHotkey, &_resetHotkey, str(IDS_HOTKEY_NONE));
+        /// Reset hotkey
+        s.row(section, [&](auto &r) {
+            r.label(str(IDS_RESET_HOTKEY));
+            DialogLayout::Options hotkey;
+            hotkey.gap = 16;
+            hotkey.width = 180;
+            auto hHotkey = r.field(IDC_RESET_HOTKEY, WC_EDITW, ES_AUTOHSCROLL, hotkey);
+            makeHotkeyBox(hHotkey, &_resetHotkey, str(IDS_HOTKEY_NONE));
+        });
+        s.note(str(IDS_RESET_HOTKEY_NOTE), close);
+    });
 
     updateConnection();
 }

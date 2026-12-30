@@ -37,39 +37,42 @@ static const struct {
 };
 
 void AdvancedPage::build() {
-    const auto root = DialogLayout::kRoot;
     const auto &pref = _state.saved;
     DialogLayout::Options close, section, number;
     close.gap = 4;
     section.gap = 14;
     number.width = 48;
 
-    /// Channel count
-    layout().label(root, str(IDS_CHANNEL_COUNT), {});
-    auto channelRow = layout().row(root, close);
-    auto hChannels = layout().field(channelRow, IDC_CHANNEL_COUNT, WC_EDITW, ES_NUMBER | ES_AUTOHSCROLL, number);
-    layout().label(channelRow, str(IDS_CHANNEL_COUNT_HINT), {});
-    layout().note(root, str(IDS_CHANNEL_COUNT_NOTE), close);
-    Edit_LimitText(hChannels, 2);
-    SetDlgItemInt(hWnd(), IDC_CHANNEL_COUNT, pref.channelCount, FALSE);
+    layout().scope(DialogLayout::kRoot, [&](auto &s) {
+        /// Channel count
+        s.label(str(IDS_CHANNEL_COUNT));
+        s.row(close, [&](auto &r) {
+            auto hChannels = r.field(IDC_CHANNEL_COUNT, WC_EDITW, ES_NUMBER | ES_AUTOHSCROLL, number);
+            r.label(str(IDS_CHANNEL_COUNT_HINT));
+            Edit_LimitText(hChannels, 2);
+            SetDlgItemInt(hWnd(), IDC_CHANNEL_COUNT, pref.channelCount, FALSE);
+        });
+        s.note(str(IDS_CHANNEL_COUNT_NOTE), close);
 
-    /// Log level
-    layout().label(root, str(IDS_LOG_LEVEL), section);
-    auto hLogLevel = layout().combo(root, IDC_LOGLEVEL, close);
-    layout().note(root, str(IDS_LOG_LEVEL_NOTE), close);
-    for (const auto &entry: kLogLevels) {
-        auto index = SendMessageW(hLogLevel, CB_ADDSTRING, 0, (LPARAM) entry.name);
-        if (entry.level == pref.logLevel) ComboBox_SetCurSel(hLogLevel, (int) index);
-    }
+        /// Log level
+        s.label(str(IDS_LOG_LEVEL), section);
+        auto hLogLevel = s.combo(IDC_LOGLEVEL, close);
+        s.note(str(IDS_LOG_LEVEL_NOTE), close);
+        for (const auto &entry: kLogLevels) {
+            auto index = SendMessageW(hLogLevel, CB_ADDSTRING, 0, (LPARAM) entry.name);
+            if (entry.level == pref.logLevel) ComboBox_SetCurSel(hLogLevel, (int) index);
+        }
 
-    /// Old logs
-    layout().label(root, str(IDS_OLD_LOG_COUNT), section);
-    auto oldLogRow = layout().row(root, close);
-    auto hOldLogs = layout().field(oldLogRow, IDC_OLD_LOG_COUNT, WC_EDITW, ES_NUMBER | ES_AUTOHSCROLL, number);
-    layout().button(oldLogRow, IDB_OPEN_LOG_FOLDER, str(IDS_OPEN_LOG_FOLDER), {});
-    layout().note(root, str(IDS_OLD_LOG_COUNT_NOTE), close);
-    Edit_LimitText(hOldLogs, 2);
-    SetDlgItemInt(hWnd(), IDC_OLD_LOG_COUNT, pref.oldLogCount, FALSE);
+        /// Old logs
+        s.label(str(IDS_OLD_LOG_COUNT), section);
+        s.row(close, [&](auto &r) {
+            auto hOldLogs = r.field(IDC_OLD_LOG_COUNT, WC_EDITW, ES_NUMBER | ES_AUTOHSCROLL, number);
+            r.button(IDB_OPEN_LOG_FOLDER, str(IDS_OPEN_LOG_FOLDER));
+            Edit_LimitText(hOldLogs, 2);
+            SetDlgItemInt(hWnd(), IDC_OLD_LOG_COUNT, pref.oldLogCount, FALSE);
+        });
+        s.note(str(IDS_OLD_LOG_COUNT_NOTE), close);
+    });
 }
 
 void AdvancedPage::onCommand(int id, int code) {

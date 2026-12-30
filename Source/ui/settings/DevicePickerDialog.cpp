@@ -32,20 +32,22 @@ namespace {
         void build() override {
             SetWindowTextW(hWnd(), str(IDS_DEVICE_TITLE).c_str());
 
-            const auto root = DialogLayout::kRoot;
             DialogLayout::Options close, section;
             close.gap = 4;
             section.gap = 16;
 
-            layout().label(root, str(IDS_DEVICE), {});
-            _values = _devices.fillCombo(layout().combo(root, IDC_DEVICE, close), *_value, true);
-            layout().checkbox(root, IDC_MUTE_ON_START, str(IDS_MUTE_ON_START), {});
-            CheckDlgButton(hWnd(), IDC_MUTE_ON_START, *_muted ? BST_CHECKED : BST_UNCHECKED);
+            layout().scope(DialogLayout::kRoot, [&](auto &s) {
+                s.label(str(IDS_DEVICE));
+                _values = _devices.fillCombo(s.combo(IDC_DEVICE, close), *_value, true);
+                s.checkbox(IDC_MUTE_ON_START, str(IDS_MUTE_ON_START));
+                CheckDlgButton(hWnd(), IDC_MUTE_ON_START, *_muted ? BST_CHECKED : BST_UNCHECKED);
 
-            section.alignRight = true;
-            auto buttons = layout().row(root, section);
-            layout().button(buttons, IDOK, str(IDS_OK), {}, true);
-            layout().button(buttons, IDCANCEL, str(IDS_CANCEL), {});
+                section.alignRight = true;
+                s.row(section, [&](auto &b) {
+                    b.button(IDOK, str(IDS_OK), {}, true);
+                    b.button(IDCANCEL, str(IDS_CANCEL));
+                });
+            });
         }
 
         void arrange() override {

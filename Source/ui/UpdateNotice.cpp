@@ -55,8 +55,10 @@ bool addUpdateNotice(LayoutDialog &dialog, DialogLayout::Node row) {
     DialogLayout::Options icon, text;
     icon.width = icon.height = 20;
     text.fill = true;
-    layout.control(row, IDC_UPDATE_ICON, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
-    layout.note(row, getResourceString(instance, IDS_UPDATE_AVAILABLE) + L"  " + update, text);
-    layout.button(row, IDB_RELEASE, getResourceString(instance, IDS_VIEW_RELEASE), {});
+    layout.scope(row, [&](auto &s) {
+        s.control(IDC_UPDATE_ICON, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
+        s.note(getResourceString(instance, IDS_UPDATE_AVAILABLE) + L"  " + update, text);
+        s.button(IDB_RELEASE, getResourceString(instance, IDS_VIEW_RELEASE));
+    });
     return true;
 }

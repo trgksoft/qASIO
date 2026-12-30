@@ -93,6 +93,70 @@ public:
     /** Any other control. Its size is `Options`, or what setPixelSize() sets. */
     HWND control(Node parent, int id, LPCWSTR className, DWORD style, const Options &options);
 
+    /** A scoped view of the layout: every call places into `parent`. */
+    class Scope {
+    public:
+        Scope(DialogLayout &layout, Node parent) : _layout(layout), _parent(parent) {}
+
+        Node row(const Options &options = {}) { return _layout.row(_parent, options); }
+        Node column(const Options &options = {}) { return _layout.column(_parent, options); }
+
+        /** Creates a row and runs `fn` inside it; returns the row node. */
+        template<typename Fn>
+        Node row(const Options &options, Fn fn) {
+            auto node = row(options);
+            scope(node, fn);
+            return node;
+        }
+
+        /** Creates a column and runs `fn` inside it; returns the column node. */
+        template<typename Fn>
+        Node column(const Options &options, Fn fn) {
+            auto node = column(options);
+            scope(node, fn);
+            return node;
+        }
+
+        HWND label(const std::wstring &text, const Options &options = {}) {
+            return _layout.label(_parent, text, options);
+        }
+        HWND note(const std::wstring &text, const Options &options = {}, int id = -1) {
+            return _layout.note(_parent, text, options, id);
+        }
+        HWND checkbox(int id, const std::wstring &text, const Options &options = {}) {
+            return _layout.checkbox(_parent, id, text, options);
+        }
+        HWND button(int id, const std::wstring &text, const Options &options = {}, bool isDefault = false) {
+            return _layout.button(_parent, id, text, options, isDefault);
+        }
+        HWND combo(int id, const Options &options = {}) { return _layout.combo(_parent, id, options); }
+        HWND field(int id, LPCWSTR className, DWORD style, const Options &options = {}) {
+            return _layout.field(_parent, id, className, style, options);
+        }
+        HWND listBox(int id, const Options &options = {}) { return _layout.listBox(_parent, id, options); }
+        HWND control(int id, LPCWSTR className, DWORD style, const Options &options = {}) {
+            return _layout.control(_parent, id, className, style, options);
+        }
+
+        /** Opens a nested scope under `child`. */
+        template<typename Fn>
+        void scope(Node child, Fn fn) {
+            Scope nested(_layout, child);
+            fn(nested);
+        }
+
+    private:
+        DialogLayout &_layout;
+        Node _parent;
+    };
+
+    /** Runs `fn` with a Scope rooted at `parent`; calls inside place into it. */
+    template<typename Fn>
+    void scope(Node parent, Fn fn) {
+        Scope scope(*this, parent);
+        fn(scope);
+    }
+
     /** Sets a control's fixed size in physical pixels. */
     void setPixelSize(HWND hControl, SIZE size);
 

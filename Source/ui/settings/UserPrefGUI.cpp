@@ -54,47 +54,54 @@ namespace {
         void build() override {
             SetWindowTextW(hWnd(), str(IDS_PREFERENCE_TITLE).c_str());
 
-            _updateRow = layout().row(DialogLayout::kRoot, {});
-            addUpdateNotice(*this, _updateRow);
-
-            if (onlyLegacySettingsExist()) {
-                auto row = layout().row(DialogLayout::kRoot, {});
-                DialogLayout::Options icon, text;
-                icon.width = icon.height = 20;
-                text.fill = true;
-                layout().control(row, IDC_SETTINGS_FILE_ICON, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
-                layout().note(row, str(IDS_SETTINGS_FILE_NOTE), text, IDC_SETTINGS_FILE_NOTE);
-            }
-
-            auto languageRow = layout().row(DialogLayout::kRoot, {});
-            layout().label(languageRow, str(IDS_LANGUAGE), {});
-            DialogLayout::Options fill, close;
-            fill.fill = true;
+            DialogLayout::Options close;
             close.gap = 4;
-            auto hLanguage = layout().combo(languageRow, IDC_LANGUAGE, fill);
-            // In UiLanguage order. Each language is named in itself.
-            for (const auto &name: {str(IDS_LANGUAGE_AUTO), std::wstring(L"\uD55C\uAD6D\uC5B4"),
-                                    std::wstring(L"English"), std::wstring(L"\u65E5\u672C\u8A9E")}) {
-                SendMessageW(hLanguage, CB_ADDSTRING, 0, (LPARAM) name.c_str());
-            }
-            ComboBox_SetCurSel(hLanguage, (int) _state.saved.language);
-            layout().note(DialogLayout::kRoot, str(IDS_LANGUAGE_NOTE), close);
 
-            _hTab = layout().control(DialogLayout::kRoot, IDC_TAB, WC_TABCONTROLW, WS_TABSTOP | WS_CLIPSIBLINGS, {});
-            for (auto id: {IDS_TAB_SOUND, IDS_TAB_ADVANCED}) {
-                auto text = str(id);
-                TCITEMW tab = {TCIF_TEXT};
-                tab.pszText = text.data();
-                SendMessageW(_hTab, TCM_INSERTITEMW, TabCtrl_GetItemCount(_hTab), (LPARAM) &tab);
-            }
-            for (auto page: _pages) page->createPage(hWnd());
+            layout().scope(DialogLayout::kRoot, [&](auto &s) {
+                _updateRow = s.row();
+                addUpdateNotice(*this, _updateRow);
 
-            DialogLayout::Options right;
-            right.gap = 12;
-            right.alignRight = true;
-            auto buttons = layout().row(DialogLayout::kRoot, right);
-            layout().button(buttons, IDOK, str(IDS_OK), {}, true);
-            layout().button(buttons, IDCANCEL, str(IDS_CANCEL), {});
+                if (onlyLegacySettingsExist()) {
+                    s.row({}, [&](auto &r) {
+                        DialogLayout::Options icon, text;
+                        icon.width = icon.height = 20;
+                        text.fill = true;
+                        r.control(IDC_SETTINGS_FILE_ICON, WC_STATICW, SS_ICON | SS_CENTERIMAGE, icon);
+                        r.note(str(IDS_SETTINGS_FILE_NOTE), text, IDC_SETTINGS_FILE_NOTE);
+                    });
+                }
+
+                s.row({}, [&](auto &r) {
+                    r.label(str(IDS_LANGUAGE));
+                    DialogLayout::Options fill;
+                    fill.fill = true;
+                    auto hLanguage = r.combo(IDC_LANGUAGE, fill);
+                    // In UiLanguage order. Each language is named in itself.
+                    for (const auto &name: {str(IDS_LANGUAGE_AUTO), std::wstring(L"\uD55C\uAD6D\uC5B4"),
+                                            std::wstring(L"English"), std::wstring(L"\u65E5\u672C\u8A9E")}) {
+                        SendMessageW(hLanguage, CB_ADDSTRING, 0, (LPARAM) name.c_str());
+                    }
+                    ComboBox_SetCurSel(hLanguage, (int) _state.saved.language);
+                });
+                s.note(str(IDS_LANGUAGE_NOTE), close);
+
+                _hTab = s.control(IDC_TAB, WC_TABCONTROLW, WS_TABSTOP | WS_CLIPSIBLINGS);
+                for (auto id: {IDS_TAB_SOUND, IDS_TAB_ADVANCED}) {
+                    auto text = str(id);
+                    TCITEMW tab = {TCIF_TEXT};
+                    tab.pszText = text.data();
+                    SendMessageW(_hTab, TCM_INSERTITEMW, TabCtrl_GetItemCount(_hTab), (LPARAM) &tab);
+                }
+                for (auto page: _pages) page->createPage(hWnd());
+
+                DialogLayout::Options right;
+                right.gap = 12;
+                right.alignRight = true;
+                s.row(right, [&](auto &b) {
+                    b.button(IDOK, str(IDS_OK), {}, true);
+                    b.button(IDCANCEL, str(IDS_CANCEL));
+                });
+            });
 
             showPage(0);
         }

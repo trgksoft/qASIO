@@ -47,38 +47,41 @@ namespace {
 
 void AboutDialog::build() {
     SetWindowTextW(hWnd(), L"About qASIO");
-    _updateRow = layout().row(DialogLayout::kRoot, {});
-    addUpdateNotice(*this, _updateRow);
-    auto row = layout().row(DialogLayout::kRoot, {});
-    DialogLayout::Options column;
-    column.width = 240;
-    auto info = layout().column(row, column);
+    layout().scope(DialogLayout::kRoot, [&](auto &s) {
+        _updateRow = s.row();
+        addUpdateNotice(*this, _updateRow);
+        s.row({}, [&](auto &r) {
+            DialogLayout::Options column;
+            column.width = 240;
+            r.column(column, [&](auto &i) {
+                auto addLogo = [&](Logo logo) {
+                    DialogLayout::Options size;
+                    size.height = logo.height;
+                    auto style = logo.type == IMAGE_ICON ? SS_ICON : SS_BITMAP;
+                    i.control(logo.id, WC_STATICW, style | SS_CENTERIMAGE, size);
+                };
+                addLogo(kProductLogo);
+                auto version = i.note(L"qASIO " SPRODUCT_VERSION, {}, IDC_VERSION_TEXT);
+                auto credits = i.note(L"Copyright (c) 2023 Park Hyunwoo\n"
+                                          L"Copyright (c) 2017 Lev Minkovsky\n"
+                                          L"This program follows GPL 3.0 License", {});
+                for (auto label: {version, credits}) {
+                    SetWindowLongPtr(label, GWL_STYLE, GetWindowLongPtr(label, GWL_STYLE) | SS_CENTER);
+                }
+                addLogo(kAsioLogo);
+                i.button(IDB_GITHUB, L"View on GitHub");
+            });
 
-    auto addLogo = [&](Logo logo) {
-        DialogLayout::Options size;
-        size.height = logo.height;
-        auto style = logo.type == IMAGE_ICON ? SS_ICON : SS_BITMAP;
-        layout().control(info, logo.id, WC_STATICW, style | SS_CENTERIMAGE, size);
-    };
-    addLogo(kProductLogo);
-    auto version = layout().note(info, L"qASIO " SPRODUCT_VERSION, {}, IDC_VERSION_TEXT);
-    auto credits = layout().note(info, L"Copyright (c) 2023 Park Hyunwoo\n"
-                                       L"Copyright (c) 2017 Lev Minkovsky\n"
-                                       L"This program follows GPL 3.0 License", {});
-    for (auto label: {version, credits}) {
-        SetWindowLongPtr(label, GWL_STYLE, GetWindowLongPtr(label, GWL_STYLE) | SS_CENTER);
-    }
-    addLogo(kAsioLogo);
-    layout().button(info, IDB_GITHUB, L"View on GitHub", {});
-
-    DialogLayout::Options license;
-    license.fill = license.fillHeight = true;
-    license.gap = 16;
-    auto edit = layout().control(row, IDC_LICENSE_TEXT, WC_EDITW,
-                                 WS_BORDER | WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE |
-                                 ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL, license);
-    auto bytes = loadUserdataResource(_hInstance, MAKEINTRESOURCE(IDR_LICENSE_TEXT));
-    SetWindowTextW(edit, utf8_to_wstring(std::string(bytes.begin(), bytes.end())).c_str());
+            DialogLayout::Options license;
+            license.fill = license.fillHeight = true;
+            license.gap = 16;
+            auto edit = r.control(IDC_LICENSE_TEXT, WC_EDITW,
+                                  WS_BORDER | WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE |
+                                  ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL, license);
+            auto bytes = loadUserdataResource(_hInstance, MAKEINTRESOURCE(IDR_LICENSE_TEXT));
+            SetWindowTextW(edit, utf8_to_wstring(std::string(bytes.begin(), bytes.end())).c_str());
+        });
+    });
 }
 
 void AboutDialog::arrange() {

@@ -110,6 +110,50 @@ TEST_CASE("DialogLayout keeps the width of a right-aligned item", "[layout]") {
     REQUIRE((rect.left == 160 && rect.right == 200));
 }
 
+TEST_CASE("The scope DSL places into its parent and nests", "[layout]") {
+    TestWindow window;
+    DialogLayout layout(window.hWnd, 10);
+    layout.setDpi(96);
+
+    HWND label = nullptr, list = nullptr;
+    layout.scope(DialogLayout::kRoot, [&](auto &s) {
+        label = s.label(L"first");
+        auto row = s.row();
+        s.scope(row, [&](auto &inner) {
+            list = inner.listBox(1, {0, 0, false, 40, 20});
+        });
+    });
+
+    const int height = layout.arrange(300);
+    auto a = window.rectOf(label), b = window.rectOf(list);
+    REQUIRE(height > 0);
+    REQUIRE((a.left == 10 && a.top == 10));
+    REQUIRE((b.left == 10 && b.top > a.bottom && b.bottom - b.top == 20));
+}
+
+TEST_CASE("The row and column overloads create and scope in one step", "[layout]") {
+    TestWindow window;
+    DialogLayout layout(window.hWnd, 10);
+    layout.setDpi(96);
+
+    HWND a = nullptr, b = nullptr;
+    DialogLayout::Node row = DialogLayout::kRoot;
+    layout.scope(DialogLayout::kRoot, [&](auto &s) {
+        row = s.row({}, [&](auto &r) {
+            a = r.listBox(1, {0, 0, false, 40, 20});
+        });
+        s.column({}, [&](auto &c) {
+            b = c.button(2, L"OK");
+        });
+    });
+
+    layout.arrange(300);
+    auto ra = window.rectOf(a), rb = window.rectOf(b);
+    REQUIRE(row != DialogLayout::kRoot);
+    REQUIRE((ra.left == 10 && ra.top == 10));
+    REQUIRE((rb.left == 10 && rb.top > ra.bottom));
+}
+
 TEST_CASE("DialogLayout makes a nested column as wide as its widest item", "[layout]") {
     TestWindow window;
     DialogLayout layout(window.hWnd);
