@@ -139,33 +139,25 @@ void MessageWindow::openSettings() {
 static const TCHAR *szWndClassName = TEXT("qASIOMessageWindow");
 
 bool MessageWindowImpl::RegisterWindowClass(HINSTANCE hInstDLL, HICON hIcon) {
-    static std::recursive_mutex _staticMutex;
-    std::lock_guard<std::recursive_mutex> lock(_staticMutex);
+    WNDCLASS wc{};
+    wc.lpfnWndProc = MessageWindowProc;
+    wc.cbWndExtra = sizeof(MessageWindowImpl *);
+    wc.hInstance = hInstDLL;
+    wc.hIcon = hIcon;
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH) (COLOR_WINDOW + 1);
+    wc.lpszClassName = szWndClassName;
 
-    static bool registered = false;
-    static bool initialized = false;
-
-    if (!registered) {
-        registered = true;
-        WNDCLASS wc = {0};
-        wc.lpfnWndProc = (WNDPROC) MessageWindowProc;
-        wc.cbClsExtra = 0;
-        wc.cbWndExtra = sizeof(MessageWindowImpl *);
-        wc.hInstance = hInstDLL;
-        wc.hIcon = hIcon;
-        wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
-        wc.hbrBackground = (HBRUSH) (COLOR_WINDOW + 1);
-        wc.lpszMenuName = nullptr;
-        wc.lpszClassName = szWndClassName;
-
-        if (!RegisterClass(&wc)) {
-            mainlog->error("Cannot register qASIOMessageWindow class");
-        } else {
-        }
-        initialized = true;
-        return initialized;
+    if (RegisterClass(&wc)) return true;
+    const auto error = GetLastError();
+    if (error == ERROR_CLASS_ALREADY_EXISTS) {
+        WNDCLASS existing{};
+        if (GetClassInfo(hInstDLL, szWndClassName, &existing) &&
+            existing.lpfnWndProc == MessageWindowProc && existing.cbWndExtra >= wc.cbWndExtra)
+            return true;
     }
-    return initialized;
+    mainlog->error("Cannot register qASIOMessageWindow class (error {})", error);
+    return false;
 }
 
 MessageWindowImpl::MessageWindowImpl() {
