@@ -18,6 +18,8 @@
 
 #include <Windows.h>
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
 #include <spdlog/fmt/xchar.h>
 #include <map>
 #include <queue>
@@ -75,8 +77,9 @@ private:
 
     void callHandler(std::function<void()> MessageWindowImpl::*handler);
 
-    std::exception_ptr _threadException = nullptr;
     TracyLockable(std::mutex, _mutex);
+    std::condition_variable_any _startup;
+    bool _startupFinished = false;
     std::thread _thread;
     HWND _hWnd = nullptr;
     std::set<HWND> _hDlgSet;
@@ -168,26 +171,20 @@ MessageWindowImpl::MessageWindowImpl() {
         throw AppException("Cannot register qASIO Message window");
     }
 
-    // Create main thread
+    std::unique_lock lock(_mutex);
     _thread = std::thread(threadProc, hInstDLL, hIcon, this);
+    const bool completed = _startup.wait_for(lock, std::chrono::seconds(3), [this] {
+        return _startupFinished;
+    });
+    if (_hWnd) return;
 
-    // HWND should be created on the thread GetMessage is called, so
-    // we should wait until threadProc fills in HWND
-    const DWORD timeout = 3000;
-    DWORD timeStart = GetTickCount();
-    // Since GetTickCount() wraps around (2<<32), we cannot write conditional like
-    // GetTickCount() < timeStart + timeout
-    while (!_hWnd && (GetTickCount() - timeStart) < timeout) {
-        // Just wait...
-        Sleep(1);
-        if (_threadException) {
-            _thread.join();
-            std::rethrow_exception(_threadException);
-        }
-    }
-    if (!_hWnd) {
-        throw AppException("Cannot create qASIO Message window");
-    }
+    // Cancel under the same lock that publishes the window, then let the
+    // worker finish before the partially constructed object goes away.
+    _startupFinished = true;
+    lock.unlock();
+    _thread.join();
+    if (!completed) throw AppException("Timed out creating qASIO Message window");
+    throw AppException("Cannot create qASIO Message window");
 }
 
 
@@ -215,13 +212,23 @@ void MessageWindowImpl::threadProc(HINSTANCE hInstDLL, HICON hIcon, MessageWindo
             nullptr
     );
 
-    if (!hWnd) {
-        mainlog->error("Cannot create message handler window");
-        p->_threadException = std::make_exception_ptr(AppException("Cannot create qASIO Message window"));
-        return;
+    if (hWnd) {
+        SetWindowLongPtr(hWnd, 0, reinterpret_cast<LONG_PTR>(p));
+    } else {
+        mainlog->error("Cannot create message handler window (error {})", GetLastError());
     }
-    SetWindowLongPtr(hWnd, 0, reinterpret_cast<LONG_PTR>(p));
-    p->_hWnd = hWnd;
+    {
+        std::unique_lock lock(p->_mutex);
+        if (p->_startupFinished) {
+            lock.unlock();
+            if (hWnd) DestroyWindow(hWnd);
+            return;
+        }
+        p->_hWnd = hWnd;
+        p->_startupFinished = true;
+        p->_startup.notify_one();
+    }
+    if (!hWnd) return;
 
     createTrayIcon(hWnd, hIcon, TEXT("qASIO"));
     startUpdateCheck();
