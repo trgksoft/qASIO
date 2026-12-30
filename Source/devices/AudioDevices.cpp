@@ -96,6 +96,7 @@ bool setDefaultOutputDeviceId(const std::wstring &deviceId) {
         hr = pPolicyConfig->SetDefaultEndpoint(deviceId.c_str(), reserved);
         pPolicyConfig->Release();
     }
+    mainlog->debug(L"[OutputRedirect] setDefaultOutputDeviceId target={} HRESULT=0x{:08X}", deviceId, (uint32_t) hr);
     return SUCCEEDED(hr);
 }
 

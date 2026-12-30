@@ -66,6 +66,7 @@ void OutputRedirect::run(std::shared_ptr<IMMDevice> loopback, std::shared_ptr<IM
     }
     auto loopbackId = getDeviceId(loopback);
     auto previousId = getDeviceId(getDefaultOutputDevice());
+    mainlog->debug(L"[OutputRedirect] Preparing redirect: previous={} loopback={}", previousId, loopbackId);
     if (previousId.empty() || loopbackId.empty()) {
         mainlog->warn("Cannot identify the Windows default or loopback output. Skipping redirect.");
         return;
@@ -85,6 +86,10 @@ void OutputRedirect::run(std::shared_ptr<IMMDevice> loopback, std::shared_ptr<IM
     if (!setDefaultOutputDeviceId(loopbackId)) {
         mainlog->warn("Cannot redirect the Windows default output.");
         return;
+    }
+    if (mainlog->should_log(spdlog::level::debug)) {
+        mainlog->debug(L"[OutputRedirect] Immediately after redirect request: current={}",
+                       getDeviceId(getDefaultOutputDevice()));
     }
     source.notifyChanges(_volumeEvent);
     // The volume just set, as the device rounds it. The main output gets only the user's
@@ -107,15 +112,20 @@ void OutputRedirect::run(std::shared_ptr<IMMDevice> loopback, std::shared_ptr<IM
         WaitForSingleObject(_volumeEvent.get(), 10);
     }
     const auto currentId = getDeviceId(getDefaultOutputDevice());
+    mainlog->debug(L"[OutputRedirect] Ending redirect: reason={} previous={} loopback={} current={}",
+                   _stopping ? L"stop" : L"capture failure", previousId, loopbackId, currentId);
     if (!shouldRestore(previousId, loopbackId, currentId)) {
         if (currentId.empty()) {
             if (previousId != loopbackId) _unrestoredId = loopbackId;
             mainlog->warn("Cannot identify the current Windows default output. Skipping restore.");
         } else if (currentId != loopbackId) {
             mainlog->info(L"Windows default output changed during redirect. Keeping {}", currentId);
+        } else {
+            mainlog->debug("[OutputRedirect] Skipping restore: loopback was already the default.");
         }
         return;
     }
+    const auto restoreStart = std::chrono::steady_clock::now();
     if (!setDefaultOutputDeviceId(previousId)) {
         _unrestoredId = loopbackId;
         mainlog->warn("Cannot restore the Windows default output.");
@@ -127,8 +137,13 @@ void OutputRedirect::run(std::shared_ptr<IMMDevice> loopback, std::shared_ptr<IM
     const auto deadline = std::chrono::steady_clock::now() + 2s;
     for (;;) {
         const auto id = getDeviceId(getDefaultOutputDevice());
-        if (!id.empty() && id != loopbackId) break;
-        if (std::chrono::steady_clock::now() >= deadline) {
+        const auto now = std::chrono::steady_clock::now();
+        const bool switched = !id.empty() && id != loopbackId;
+        if (switched || now >= deadline) {
+            mainlog->debug(L"[OutputRedirect] Restore result={} target={} current={} elapsed={:.1f}ms",
+                           !switched ? L"timeout" : id == previousId ? L"restored" : L"changed",
+                           previousId, id, std::chrono::duration<double, std::milli>(now - restoreStart).count());
+            if (switched) break;
             _unrestoredId = loopbackId;
             mainlog->warn("Timed out waiting for the Windows default output to be restored.");
             break;
