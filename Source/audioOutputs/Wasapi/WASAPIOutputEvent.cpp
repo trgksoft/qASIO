@@ -94,9 +94,11 @@ void WASAPIOutputEvent::start() {
   try {
     _playThread = std::thread(playThread, this);
   } catch (const std::system_error &e) {
-    mainlog->error("Failed to start play thread: {}", e.what());
+    mainlog->error(L"{} Failed to start play thread (error {})", _pDeviceId,
+                   e.code().value());
     CloseHandle(_stopEvent);
     _stopEvent = nullptr;
+    _onFailure();
   }
 }
 
