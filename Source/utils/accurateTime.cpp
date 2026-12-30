@@ -19,20 +19,14 @@
 #include <Windows.h>
 #include "accurateTime.h"
 
-static LARGE_INTEGER g_qpcFreq;
-
-void initAccurateTime() {
-    static bool inited = false;
-    if (!inited) {
-        QueryPerformanceFrequency(&g_qpcFreq);
-        inited = true;
-    }
-}
-
 double accurateTime() {
-    initAccurateTime();
+    static const double frequency = [] {
+        LARGE_INTEGER freq;
+        QueryPerformanceFrequency(&freq);
+        return static_cast<double>(freq.QuadPart);
+    }();
 
     LARGE_INTEGER counter;
     QueryPerformanceCounter(&counter);
-    return (double) counter.QuadPart / (double) g_qpcFreq.QuadPart;
+    return static_cast<double>(counter.QuadPart) / frequency;
 }
