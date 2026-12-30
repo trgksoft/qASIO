@@ -17,6 +17,7 @@
 
 
 #include "logger.h"
+#include <mutex>
 #include "utils/homeDirFilePath.h"
 #include "pref/UserPref.h"
 #include "spdlog/sinks/basic_file_sink.h"
@@ -62,10 +63,7 @@ static void createMainLog(std::vector<spdlog::sink_ptr> sinks) {
     mainlog->set_level(spdlog::level::info);
 }
 
-void initMainLog(LogFile mode) {
-    static bool inited = false;
-    if (inited) return;
-
+static void setupMainLog(LogFile mode) {
     const char *pattern = "[%Y%m%d %H:%M:%S.%f] [%l%$] %v";
 
     // See https://github.com/gabime/spdlog/issues/2408
@@ -92,8 +90,11 @@ void initMainLog(LogFile mode) {
     } catch (spdlog::spdlog_ex &e) {
         mainlog->error("Cannot open the log file: {}", e.what());
     }
+}
 
-    inited = true;
+void initMainLog(LogFile mode) {
+    static std::once_flag once;
+    std::call_once(once, setupMainLog, mode);
 }
 
 void startBackgroundLogging() {
